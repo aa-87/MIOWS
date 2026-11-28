@@ -10,50 +10,102 @@ MIO ; Routine for the MIO web server package.;
  ;#   the license, please stop and do not read further.           #
  ;#                                                               #
  ;#################################################################	
-; API STABILITY 
-; Public API labels are documented in docs/routines.;
-; Undocumented labels are internal.;
-;
-; Purpose
-; Routine for the MIO web server package.;
-;
-; Responsibilities
-; - Provide routine functionality.;
-;
-; Entry Points
-; - start
-; - stop
-; - version 
-;
-; Notes
-; Keep comments short.;
-; Do not log secrets.;
-;
-	; Generated V1-01 (YottaDB)
+	; The application entry point. Configure and register routes here.
+	DO start("")
+	QUIT
 	;
-; Entry point
-; See docs/routines for details.;
 start(PORT,APP) ; Start background listener
 	NEW CONF,ERR
-	IF '$$INITX(.CONF,$GET(APP),.ERR) DO FAIL(.ERR) QUIT
-	DO START^MIOD(.CONF,$GET(PORT))
+	IF '$$INITX(.CONF,$GET(APP),.ERR,$GET(PORT)) DO FAIL(.ERR) QUIT
+	DO START^MIOD(.CONF,CONF("server","listen","port"))
 	QUIT
 	;
 serve(PORT,APP) ; Foreground listener
 	NEW CONF,ERR
-	IF '$$INITX(.CONF,$GET(APP),.ERR) DO FAIL(.ERR) QUIT
-	IF '$GET(PORT) SET PORT=$GET(CONF("server","listen","port"),9080)
-	DO RUN^MIOD(PORT)
+	IF '$$INITX(.CONF,$GET(APP),.ERR,$GET(PORT)) DO FAIL(.ERR) QUIT
+	DO RUN^MIOD(CONF("server","listen","port"))
 	QUIT
 	;
-BOOTCONF(CONF)
-	NEW PATH
+BOOTCONF(CONF) ; Native M configuration. Edit these defaults for your application.
 	KILL CONF
-	SET PATH=$$GETCONF^MIOCONF()
-	DO LOAD^MIOCONF(PATH,.CONF)
+	; Server and request limits
+	SET CONF("server","name")="miows"
+	SET CONF("server","version")="0.1.0"
+	SET CONF("server","environment")="dev"
+	SET CONF("server","listen","port")=9080
+	SET CONF("server","process","gracefulShutdownSeconds")=3
+	SET CONF("server","keepAlive","enabled")=1
+	SET CONF("server","keepAlive","maxRequests")=100
+	SET CONF("server","keepAlive","idleSeconds")=10
+	; The inherited read timeout keys are in seconds despite their names.
+	SET CONF("server","timeouts","readHeaderMs")=2
+	SET CONF("server","timeouts","readBodyMs")=3
+	SET CONF("server","timeouts","writeResponseMs")=30000
+	SET CONF("server","limits","maxRequestLineBytes")=8192
+	SET CONF("server","limits","maxHeaderCount")=80
+	SET CONF("server","limits","maxHeaderBytes")=65536
+	SET CONF("server","limits","maxBodyBytes")=10485760
+	; Templates and static files
+	SET CONF("server","templateDir")="templates"
+	SET CONF("templates","root")="templates/"
+	SET CONF("templates","ext")=".html"
+	SET CONF("templates","precompileEnabled")=0
+	SET CONF("templates","devWatchEnabled")=0
+	SET CONF("server","static","enabled")=0
+	SET CONF("server","static","mount")="/public"
+	SET CONF("server","static","root")="public"
+	SET CONF("server","static","dirListing","enabled")=0
+	; Security and operational controls
+	SET CONF("server","security","preset")="balanced"
+	SET CONF("server","log","access","enabled")=1
+	SET CONF("server","log","access","format")="json"
+	SET CONF("server","metrics","enabled")=1
+	SET CONF("server","metrics","expose")=0
+	SET CONF("server","errors","enabled")=0
+	SET CONF("server","errors","expose")=0
+	SET CONF("server","rate","enabled")=1
+	SET CONF("server","rate","rps")=20
+	SET CONF("server","rate","burst")=40
+	SET CONF("server","rate","trustProxy")=0
+	SET CONF("metrics","enabled")=0
+	; Authentication: supply secrets outside source control.
+	SET CONF("auth","enabled")=1
+	SET CONF("auth","mode")="api_key"
+	SET CONF("auth","protectMode")="prefix"
+	SET CONF("auth","apiKey","header")="X-Api-Key"
+	SET CONF("auth","apiKey","value")=$ZTRNLNM("MIO_API_KEY")
+	SET CONF("auth","protect","prefix",1)="/api/"
+	SET CONF("auth","protect","prefix",2)="/admin/"
+	SET CONF("auth","protect","prefix",3)="/debug/"
+	SET CONF("auth","protect","prefix",4)="/metrics"
+	SET CONF("websocket","idleTimeoutSeconds")=900
+	SET CONF("websocket","maxFrameBytes")=262144
+	SET CONF("websocket","maxMessageBytes")=1048576
 	QUIT
 	;
-SYNCCONF(CONF)
+REG(CONF) ; Register your application routes here.
+	DO REG^MIOHEALTH(.CONF)
+	DO ADD^MIOROUTE("GET","/api/ping","PING^MIOROUTE")
+	DO ADD^MIOROUTE("GET","/","HOME^MIO")
+	; Optional server features
+	DO REG^MIOSTATIC(.CONF)
+	IF +$GET(CONF("server","metrics","expose")) DO ADD^MIOROUTE("GET","/metrics","METRICS^MIOMET")
+	IF +$GET(CONF("server","errors","expose")) DO REG^MIOERRC(.CONF)
+	; Uncomment to enable the WebSocket echo example:
+	; DO ADDWS^MIOROUTE("/ws","WSECHO^MIOWS")
+	; Add your own handlers, for example:
+	; DO ADD^MIOROUTE("GET","/customers/:id","SHOW^MYAPP")
+	QUIT
+	;
+HOME(DEV,CONF,REQ,CTX) ; Minimal application handler
+	NEW HEAD,BODY
+	SET HEAD("Content-Type")="text/plain; charset=utf-8"
+	SET BODY="Hello from MIOWS"
+	DO RESP^MIOHTTP(.DEV,.CONF,200,.HEAD,BODY,$GET(CTX("request_id")))
+	SET CTX("status")=200
+	QUIT
+	;
+SYNCCONF(CONF) ; Publish runtime configuration to connection jobs.
 	KILL ^MIO("CONF")
 	MERGE ^MIO("CONF")=CONF
 	QUIT
@@ -64,18 +116,17 @@ INIT(CONF,APP)
 	IF 'OK DO FAIL(.ERR)
 	QUIT
 	;
-INITX(CONF,APP,ERR)
-	NEW REP,OK
+INITX(CONF,APP,ERR,PORT) ; Initialize without opening a socket.
+	NEW REP
 	KILL ERR
 	DO BOOTCONF(.CONF)
+	IF $GET(PORT)'="" SET CONF("server","listen","port")=PORT
 	IF '$$VALIDATE^MIOCONFV(.CONF,.REP,.ERR) QUIT 0
-	DO INIT^MIOROUTE
+	DO INIT^MIOROUTE(1)
 	DO START^MIOTPL(.CONF)
 	DO ENSURE^MIOMW(.CONF)
-	DO REG^MIOHEALTH(.CONF)
-	DO REG^MIOSTATIC(.CONF)
-	IF +$GET(CONF("server","metrics","expose")) DO ADD^MIOROUTE("GET","/metrics","METRICS^MIOMET")
-	IF +$GET(CONF("server","errors","expose")) DO REG^MIOERRC(.CONF)
+	DO REG(.CONF)
+	; Optional trusted legacy application hook; ordinary apps use REG above.
 	IF $GET(APP)'="" DO @APP(.CONF)
 	DO COMPILE^MIOROUTE
 	IF '$GET(^MIO("ROUTE","COMPILE","ok")) DO  QUIT 0

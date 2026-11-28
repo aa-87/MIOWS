@@ -16,7 +16,7 @@ MIOSOCK -> MIOD -> MIOHTTP / MIOHTTPMPU
 
 | Module | Responsibility |
 | --- | --- |
-| MIO | Configuration, route registration and startup |
+| MIO | Native M configuration (BOOTCONF), application route registration (REG) and startup |
 | MIOD / MIOSOCK | Listening, connection jobs and socket I/O |
 | MIOHTTP / MIOHTTPMPU | HTTP handling, streaming and multipart parsing |
 | MIOROUTE / MIOMW | Route compilation and middleware |
@@ -30,4 +30,4 @@ MIOSOCK -> MIOD -> MIOHTTP / MIOHTTPMPU
 | MIORATE / MIODOS / MIODRAIN | Rate, connection protection and shutdown utilities |
 | MIOPACK / MIOPERF | Preset and performance tooling |
 
-No desktop routes, terminal transport, playground or registry web application is registered. The inherited daemon is job-per-connection; worker settings are not proof of a fixed worker pool. Audit integration of controls before relying on them.
+Startup uses an empty router; MIO explicitly registers its routes. No desktop routes, terminal transport, playground or registry web application is registered. The inherited daemon is job-per-connection; worker settings are not proof of a fixed worker pool. Audit integration of controls before relying on them.

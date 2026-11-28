@@ -4,10 +4,9 @@ cd "$(dirname "$0")/../.."
 root=$PWD
 work=$(mktemp -d "${TMPDIR:-/tmp}/miows-ci.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
-mkdir -p "$work/routines" "$work/tmp" "$work/templates" "$work/public" "$work/config" "$work/tests"
+mkdir -p "$work/routines" "$work/tmp" "$work/templates" "$work/public" "$work/tests"
 cp "$root"/routines/*.m "$work/routines/"
 cp -R "$root/tests/data" "$work/tests/"
-cp "$root/config/mws.conf.json" "$work/config/"
 cd "$work"
 set +u
 unset ydb_gbldir gtmgbldir ydb_routines gtmroutines ydb_tmp gtm_tmp
@@ -21,7 +20,7 @@ set -u
 [[ "${ydb_gbldir:-}" == "$work/"* ]] || { echo 'Refusing to use a database outside isolated test workspace.' >&2; exit 2; }
 export ydb_routines="$work/routines ${ydb_routines:-}"
 export gtmroutines="$ydb_routines"
-export MWS_CONF="$work/config/mws.conf.json"
+unset MWS_CONF
 mkdir -p "$root/test-results"
 run_suite() {
   local entry=$1 marker=$2 output="$root/test-results/$3.log"

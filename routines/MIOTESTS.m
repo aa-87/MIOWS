@@ -1,4 +1,4 @@
-MIOTESTS ; MIOMIOTESTS test suite 
+MIOTESTS ; Aggregate MIOWS regression suite
 ;
 	D ^MIOCONFVT
 	D ^MIODRAINT
@@ -27,6 +27,7 @@ MIOTESTS ; MIOMIOTESTS test suite
 	D ^MIOPACKT
 	D ^MIOPERFT
 	D ^MIOHTTPP1T
+	D ^MIOSTARTT
 	;
 UI
 	;

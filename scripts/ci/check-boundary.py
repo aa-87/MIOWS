@@ -5,6 +5,9 @@ root=Path(__file__).resolve().parents[2]
 removed=re.compile(r'^(MIOOS.*|MIOMOS.*|MIOPLGD.*|MIOREGADM|MIOREGAPI|MIODEMO|SOUT)$',re.I)
 refs=re.compile(r'\^((?:MIO|SOUT)[A-Z0-9]*)\b',re.I)
 issues=[]
+if (root/'config'/'mws.conf.json').exists(): issues.append('Obsolete JSON configuration present')
+startup=(root/'routines'/'MIO.m').read_text()
+if re.search(r'GETCONF\^MIOCONF|LOAD\^MIOCONF|MWS_CONF|mws\.conf\.json',startup,re.I): issues.append('Startup depends on JSON configuration')
 for p in (root/'routines').glob('*.m'):
     if removed.fullmatch(p.stem): issues.append(str(p))
     for i,line in enumerate(p.read_text().splitlines(),1):

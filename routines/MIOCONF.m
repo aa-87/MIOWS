@@ -30,7 +30,7 @@ MIOCONF ; Configuration loader and validator.;
 GETCONF() ;
 	NEW P
 	SET P=$ZTRNLNM("MWS_CONF")
-	IF P="" SET P="./config/mws.conf.json"
+	; Legacy explicit JSON loading only; MIO startup uses BOOTCONF^MIO.
 	QUIT P
 ; Entry point
 ; See docs/routines for details.;

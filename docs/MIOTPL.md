@@ -20,8 +20,7 @@ The simplest render looks like this.
 
 ```mumps
 N CONF,CTX,OUT,ERR
-M CONF=^MIO("CONF")
-S CONF("server","templateDir")="templates"
+D BOOTCONF^MIO(.CONF)
 S CTX("name")="World"
 D RENDER^MIOTPL("hello",.CONF,.CTX,.OUT,.ERR)
 I $D(ERR) W "ERR=",ERR("error"),! Q
@@ -32,7 +31,7 @@ You can also precompile templates at startup.
 
 ```mumps
 N CONF
-M CONF=^MIO("CONF")
+D BOOTCONF^MIO(.CONF)
 D START^MIOTPL(.CONF)
 D PRECOMPILE^MIOTPL(.CONF)
 ```
@@ -43,12 +42,14 @@ D PRECOMPILE^MIOTPL(.CONF)
 
 Templates are loaded from a directory.
 
-Most deployments use `CONF("server","templateDir")`.
+File rendering uses `CONF("templates","root")` and `CONF("templates","ext")`. Precompilation also uses `CONF("server","templateDir")`. Keep the roots aligned in BOOTCONF^MIO.
 
 Example:
 
 ```mumps
-S ^MIO("CONF","server","templateDir")="templates"
+S CONF("templates","root")="templates/"
+S CONF("templates","ext")=".html"
+S CONF("server","templateDir")="templates"
 ```
 
 A template name usually maps to a file under that directory.
@@ -374,14 +375,18 @@ Run `^MIOTPLT` after every change.
 
 This is a common pattern.
 
-```mumps
+ ```mumps
 PAGE(DEV,CONF,REQ,CTX)
-  N TCTX,OUT,ERR
-  M TCTX=CTX
+  N TCTX,OUT,ERR,HEAD,OBJ
   S TCTX("title")="Home"
   D RENDER^MIOTPL("home",.CONF,.TCTX,.OUT,.ERR)
-  I $D(ERR) D RESPJSON^MIOHTTP(.DEV,500,"ERR","{\"error\":\"template\"}",.CTX) Q
-  D RESP^MIOHTTP(.DEV,200,"OK","text/html; charset=utf-8",OUT,.CTX)
+  I $D(ERR) D  Q
+  . S OBJ("error")="template",CTX("status")=500
+  . D RESPJSONX^MIOHTTP(.DEV,.CONF,500,.OBJ,$G(CTX("request_id")),.CTX)
+  S HEAD("Content-Type")="text/html; charset=utf-8"
+  D RESP^MIOHTTP(.DEV,.CONF,200,.HEAD,OUT,$G(CTX("request_id")))
+  S CTX("status")=200
   Q
 ```
 
+Keep templates and callable context values trusted. HTML escaping does not make arbitrary generated HTML, scripts or URLs safe.

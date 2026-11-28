@@ -31,8 +31,9 @@ MIOROUTE ; URL router for HTTP and WebSocket routes.;
 ;
 ; ---------------------------------------------------------------------
 	;
-INIT ;
+INIT(EMPTY) ; Clear routes; optional empty mode for application-owned registration.
 	KILL ^MIO("ROUTE")
+	IF +$GET(EMPTY) QUIT
 	; Core routes
 	DO ADD("GET","/healthz","HEALTH^MIOROUTE")
 	DO ADD("GET","/readyz","READY^MIOHEALTH")

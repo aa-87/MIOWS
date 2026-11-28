@@ -10,10 +10,10 @@ Use a dedicated unprivileged identity, dedicated YottaDB database and narrow wri
 
 ## Configuration
 
-MWS_CONF points to JSON; otherwise the loader uses ./config/mws.conf.json. MIOCONFV validates a subset of settings. readHeaderMs and readBodyMs are consumed as seconds by inherited HTTP code despite their names.
+Edit BOOTCONF^MIO for native M configuration and REG^MIO for route registration. No JSON file is loaded at startup. The optional MIO_API_KEY environment variable supplies a secret without hardcoding it. MIOCONFV validates a subset of settings. readHeaderMs and readBodyMs are consumed as seconds by inherited HTTP code despite their names.
 
 Static files, debug/metrics endpoint exposure and template precompilation are disabled by default. Create a dedicated static root if enabled; never publish database files, configuration, secrets or source. Keep directory listing off.
 
-Set actual secrets before enabling protected API handlers. No default API key is supplied. Review route and prefix settings. MIOAUTH has inherited default exemptions for some operational endpoints including /metrics; protect opt-in endpoints at the proxy/network. See [authentication key model](MIOAUTH_key_model.md). Validate headers, limits, timeouts, rate limits and trusted proxy behavior in the intended deployment.
+Set actual secrets before enabling protected API handlers. No default API key is supplied; an empty configured key now denies protected API-key requests. Review route and prefix settings. MIOAUTH has inherited default exemptions for some operational endpoints including /metrics; protect opt-in endpoints at the proxy/network. See [authentication key model](MIOAUTH_key_model.md). Validate headers, limits, timeouts, rate limits and trusted proxy behavior in the intended deployment.
 
 No native TLS, HTTP/2, HTTP/3, formal protocol compliance or HIPAA certification is claimed.

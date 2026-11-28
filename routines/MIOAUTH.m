@@ -107,7 +107,7 @@ ENFAPIKEY(DEV,CONF,REQ,CTX)
 	. SET TEST=0
 	; Single key mode
 	NEW EXPECT SET EXPECT=$GET(CONF("auth","apiKey","value"))
-	IF EXPECT="" SET EXPECT="change-me"
+	IF EXPECT="" QUIT $DENY(.DEV,.CONF,.REQ,.CTX,"unauthorized","api_key_not_configured")
 	IF KEY'=EXPECT QUIT $$DENY(.DEV,.CONF,.REQ,.CTX,"unauthorized","api_key_invalid")
 	SET CTX("auth","ok")=1,CTX("auth","key_id")=$$KEYID(KEY)
 	QUIT 1
