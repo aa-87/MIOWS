@@ -32,7 +32,7 @@ SHA1RAW(msg) ;
 	S h2=$$U32(2562383102)   ; 0x98BADCFE
 	S h3=$$U32(271733878)    ; 0x10325476
 	S h4=$$U32(3285377520)   ; 0xC3D2E1F0
-	S bytes=$L(msg)
+	S bytes=$ZLENGTH(msg)
 	S mlBits=$$U32(bytes*8)
 	N mlHi ;S mlHi=$$U32((bytes\536870912))
 	S mlHi=0,mlBits=$$U32(bytes*8)
@@ -41,8 +41,8 @@ SHA1RAW(msg) ;
 	S msg2=msg_$$ZCH(128)
 	F i=1:1:padLen S msg2=msg2_$$ZCH(0)
 	S msg2=msg2_$$U32BE(mlHi)_$$U32BE(mlBits)
-	F off=1:64:$L(msg2) D
-	. S blk=$E(msg2,off,off+63)
+	F off=1:64:$ZLENGTH(msg2) D
+	. S blk=$ZEXTRACT(msg2,off,off+63)
 	. K w
 	. F i=0:1:15 S w(i)=$$U32($$BE32(blk,(i*4)+1))
 	. F i=16:1:79 S w(i)=$$ROTL($$XOR4(w(i-3),w(i-8),w(i-14),w(i-16)),1)
@@ -60,7 +60,7 @@ ZCH(n) Q $ZCHAR(n)
 ZAS(c) Q $ZASCII(c)
 BE32(s,pos)
 	N b1,b2,b3,b4
-	S b1=$$ZAS($E(s,pos)),b2=$$ZAS($E(s,pos+1)),b3=$$ZAS($E(s,pos+2)),b4=$$ZAS($E(s,pos+3))
+	S b1=$$ZAS($ZEXTRACT(s,pos)),b2=$$ZAS($ZEXTRACT(s,pos+1)),b3=$$ZAS($ZEXTRACT(s,pos+2)),b4=$$ZAS($ZEXTRACT(s,pos+3))
 	Q $$U32((b1*16777216)+(b2*65536)+(b3*256)+b4)
 U32BE(x) ;
 	N b1,b2,b3,b4,n
@@ -73,8 +73,8 @@ U32BE(x) ;
 BIN2HEX(bin) ;
 	N out,i,b,hex
 	S hex="0123456789abcdef",out=""
-	F i=1:1:$L(bin) D
-	. S b=$$ZAS($E(bin,i))
+	F i=1:1:$ZLENGTH(bin) D
+	. S b=$$ZAS($ZEXTRACT(bin,i))
 	. S out=out_$E(hex,(b\16)+1)_$E(hex,(b#16)+1)
 	Q out
 U32(x) 
@@ -126,11 +126,11 @@ ROTL(x,n)
 B64ENC(bin)
 	N tbl,out,i,len,b1,b2,b3,pad,c1,c2,c3,c4
 	S tbl="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-	S out="",len=$L(bin)
+	S out="",len=$ZLENGTH(bin)
 	F i=1:3:len D
-	. S b1=$$ZAS($E(bin,i))
-	. S b2=$S(i+1'>len:$$ZAS($E(bin,i+1)),1:-1)
-	. S b3=$S(i+2'>len:$$ZAS($E(bin,i+2)),1:-1)
+	. S b1=$$ZAS($ZEXTRACT(bin,i))
+	. S b2=$S(i+1'>len:$$ZAS($ZEXTRACT(bin,i+1)),1:-1)
+	. S b3=$S(i+2'>len:$$ZAS($ZEXTRACT(bin,i+2)),1:-1)
 	. I b2=-1 S pad=2,b2=0,b3=0
 	. E  I b3=-1 S pad=1,b3=0
 	. E  S pad=0

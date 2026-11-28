@@ -28,6 +28,8 @@ ACCEPT(DEV,CONF,REQ,CTX)
 	NEW T1 SET T1=$$TSUS^MIOMET()
 	NEW LATMS SET LATMS=((T1-$GET(CTX("t0us")))/1000)
 	DO OBS^MIOMET($GET(REQ("method")),$GET(CTX("route"),"/ws"),101,LATMS)
+	; Switch from HTTP line parsing to raw WebSocket octets.
+	USE DEV:(NODELIM:CHSET="M")
 	DO LOOP(.DEV,.CONF,.REQ,.CTX)
 	QUIT
 	;
@@ -99,7 +101,8 @@ READFRAMEHDR(DEV,TO,HDR,ERR,MAXFRAME)
 	NEW B1,B2,N1,N2,X,I,VAL
 	DO READNWS^MIOSOCK(DEV,1,TO,.B1) IF '$TEST SET ERR("error")="ws_timeout" QUIT
 	DO READNWS^MIOSOCK(DEV,1,TO,.B2) IF '$TEST SET ERR("error")="ws_timeout" QUIT
-	SET N1=$ASCII(B1),N2=$ASCII(B2)
+	IF $ZLENGTH(B1)'=1!($ZLENGTH(B2)'=1) SET ERR("error")="ws_timeout" QUIT
+	SET N1=$ZASCII(B1),N2=$ZASCII(B2)
 	SET HDR("fin")=(N1\128),HDR("opc")=(N1#128)
 	SET HDR("masked")=(N2\128),HDR("len")=(N2#128)
 	IF (HDR("opc")=8)!(HDR("opc")=9)!(HDR("opc")=10) DO
@@ -108,17 +111,21 @@ READFRAMEHDR(DEV,TO,HDR,ERR,MAXFRAME)
 	IF $DATA(ERR) QUIT
 	IF HDR("len")=126 DO
 	. SET X="" DO READNWS^MIOSOCK(DEV,2,TO,.X) IF '$TEST SET ERR("error")="ws_timeout" QUIT
-	. SET HDR("len")=($ASCII($EXTRACT(X,1))*256)+$ASCII($EXTRACT(X,2))
+	. IF $ZLENGTH(X)'=2 SET ERR("error")="ws_timeout" QUIT
+	. SET HDR("len")=($ZASCII($ZEXTRACT(X,1))*256)+$ZASCII($ZEXTRACT(X,2))
 	IF HDR("len")=127 DO
 	. SET X="" DO READNWS^MIOSOCK(DEV,8,TO,.X) IF '$TEST SET ERR("error")="ws_timeout" QUIT
-	. SET VAL=0 FOR I=1:1:8 SET VAL=VAL*256+$ASCII($EXTRACT(X,I))
+	. IF $ZLENGTH(X)'=8 SET ERR("error")="ws_timeout" QUIT
+	. SET VAL=0 FOR I=1:1:8 SET VAL=VAL*256+$ZASCII($ZEXTRACT(X,I))
 	. IF VAL>2147483647 SET ERR("error")="ws_frame_too_large" QUIT
 	. SET HDR("len")=VAL
+	IF $DATA(ERR) QUIT
 	IF $GET(HDR("len"))>+$GET(MAXFRAME,2147483647) SET ERR("error")="ws_frame_too_large" QUIT
 	IF '$GET(HDR("masked")) SET ERR("error")="ws_client_unmasked" QUIT
 	NEW HMSK
 	SET HDR("mask")="" DO READNWS^MIOSOCK(DEV,4,TO,.HMSK) IF '$TEST SET ERR("error")="ws_timeout" QUIT
-	MERGE HDR("mask")=HMSK
+	IF $ZLENGTH(HMSK)'=4 SET ERR("error")="ws_timeout" QUIT
+	SET HDR("mask")=HMSK
 	SET HDR("offset")=0
 	QUIT
 	;
@@ -132,11 +139,12 @@ READPAYLOADST(DEV,TO,HDR,ERR,CHUNKBYTES,CALLBACK,CBCTX)
 	FOR  QUIT:REM<1  DO  QUIT:$DATA(ERR)
 	. SET TAKE=$SELECT(REM<CHUNK:REM,1:CHUNK)
 	. SET PART=""
-	. DO READNWSCHNK^MIOSOCK(DEV,TAKE,TO,.PART) IF '$TEST,PART="" SET ERR("error")="ws_timeout" QUIT
+	. DO READNWSCHNK^MIOSOCK(DEV,TAKE,TO,.PART)
+	. IF $ZLENGTH(PART)'=TAKE SET ERR("error")="ws_timeout" QUIT
 	. SET SEG=$$UNMSKSEG(PART,$GET(HDR("mask")),ABS)
-	. SET META("offset")=ABS,META("chunkLength")=$LENGTH(SEG)
+	. SET META("offset")=ABS,META("chunkLength")=$ZLENGTH(SEG)
 	. DO:$GET(CALLBACK)'="" DOCB(CALLBACK,.CBCTX,"data",.SEG,.META)
-	. SET ABS=ABS+$LENGTH(PART),REM=REM-$LENGTH(PART)
+	. SET ABS=ABS+$ZLENGTH(PART),REM=REM-$ZLENGTH(PART)
 	SET HDR("offset")=ABS
 	QUIT
 	;
@@ -193,9 +201,9 @@ COLLECT(CBCTX,MODE,SEG,META)
 NOCB(CBCTX,MODE,SEG,META)
 	QUIT
 	;
-UNMSK(X,Y) N I,O S O="" F I=1:1:$L(X) S O=O_$C($$XOR($A(X,I),$A(Y,$S('(I#4):4,1:I#4)),8))
+UNMSK(X,Y) N I,O S O="" F I=1:1:$ZLENGTH(X) S O=O_$ZCHAR($$XOR($ZASCII(X,I),$ZASCII(Y,$S('(I#4):4,1:I#4)),8))
 	Q O
-UNMSKSEG(X,Y,OFF) N I,O,P S O="" F I=1:1:$L(X) S P=((OFF+I-1)#4)+1,O=O_$C($$XOR($A(X,I),$A(Y,P),8))
+UNMSKSEG(X,Y,OFF) N I,O,P S O="" F I=1:1:$ZLENGTH(X) S P=((OFF+I-1)#4)+1,O=O_$ZCHAR($$XOR($ZASCII(X,I),$ZASCII(Y,P),8))
 	Q O
 XOR(A,B,W) N I,M,R S R=B,M=1 F I=1:1:W S:A\M#2 R=R+$S(R\M#2:-M,1:M) S M=M+M
 	Q R	
@@ -205,23 +213,25 @@ SENDPONG(DEV,PAY) DO SENDFRAME(DEV,10,PAY,1) QUIT
 	;
 SENDCLOSE(DEV,REASON,CODE)
 	NEW PAY SET PAY=""
-	IF $GET(CODE)>0 SET PAY=$CHAR((CODE\256))_$CHAR(CODE#256)_$GET(REASON)
+	IF $GET(CODE)>0 SET PAY=$ZCHAR((CODE\256))_$ZCHAR(CODE#256)_$GET(REASON)
 	DO SENDFRAME(DEV,8,PAY,1)
 	QUIT
 	;
 SENDFRAME(DEV,OPC,PAY,FIN)
-	NEW B1 SET B1=$CHAR($SELECT($GET(FIN):128,1:0)+OPC)
-	NEW LEN SET LEN=$LENGTH(PAY)
+	NEW B1 SET B1=$ZCHAR($SELECT($GET(FIN):128,1:0)+OPC)
+	NEW LEN SET LEN=$ZLENGTH(PAY)
 	NEW HDR
-	IF LEN<126 SET HDR=B1_$CHAR(LEN)
-	ELSE  IF LEN<65536 SET HDR=B1_$CHAR(126)_$CHAR(LEN\256)_$CHAR(LEN#256)
+	IF LEN<126 SET HDR=B1_$ZCHAR(LEN)
+	ELSE  IF LEN<65536 SET HDR=B1_$ZCHAR(126)_$ZCHAR(LEN\256)_$ZCHAR(LEN#256)
 	ELSE  DO
 	. NEW I,REM,BUF SET BUF="",REM=LEN
 	. FOR I=8:-1:1 DO
-	. . SET BUF=$CHAR(REM#256)_BUF
+	. . SET BUF=$ZCHAR(REM#256)_BUF
 	. . SET REM=REM\256
-	. SET HDR=B1_$CHAR(127)_BUF
-	DO WRITE^MIOSOCK(DEV,HDR_PAY)
+	. SET HDR=B1_$ZCHAR(127)_BUF
+	; Separate writes keep a maximum-size payload from overflowing MAXSTRING.
+	DO WRITE^MIOSOCK(DEV,HDR)
+	IF LEN DO WRITE^MIOSOCK(DEV,PAY)
 	QUIT
 WRITETXT(DEV,TXT) DO SENDTEXT(.DEV,TXT) QUIT
 	;
@@ -246,12 +256,12 @@ READMSG(DEV,S,OPC,MSG,ERR)
 	. I OPC=10 Q
 	. I OPC=0 DO  Q
 	. . I '$G(S("frag")) S ERR("error")="ws_protocol_error",ERR("done")=1 Q
-	. . S S("buf")=$G(S("buf"))_PAY,S("len")=+$G(S("len"))+$L(PAY)
+	. . S S("buf")=$G(S("buf"))_PAY,S("len")=+$G(S("len"))+$ZLENGTH(PAY)
 	. . I +$G(S("len"))>+$G(S("maxmsg"),262144) S ERR("error")="ws_message_too_large",ERR("done")=1 Q
 	. . I FIN S MSG=$G(S("buf")),OPC=$G(S("msgopc")),S("frag")=0,S("msgopc")=0,S("buf")="",S("len")=0,ERR("done")=1
 	. I (OPC=1)!(OPC=2) DO  Q
 	. . I FIN S MSG=PAY,ERR("done")=1 Q
-	. . S S("frag")=1,S("msgopc")=OPC,S("buf")=PAY,S("len")=$L(PAY)
+	. . S S("frag")=1,S("msgopc")=OPC,S("buf")=PAY,S("len")=$ZLENGTH(PAY)
 	. . I +$G(S("len"))>+$G(S("maxmsg"),262144) S ERR("error")="ws_message_too_large",ERR("done")=1
 	. S ERR("error")="ws_protocol_error",ERR("done")=1
 	K ERR("done")

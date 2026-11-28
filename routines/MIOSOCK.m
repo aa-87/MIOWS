@@ -85,7 +85,12 @@ READNWSCHNK(DEV,N,TO,OUT)
 ; Entry point
 ; See docs/routines for details.;
 READNWS(DEV,N,TO,OUT)
-	N C,CH S C=0,OUT=$G(OUT) USE DEV FOR  READ *CH:TO S OUT=OUT_$C(CH),C=C+1 QUIT:C>=N
+	NEW C,CH SET OUT=""
+	USE DEV
+	FOR C=1:1:N DO  QUIT:'$TEST  QUIT:CH<0
+	. READ *CH:TO
+	. QUIT:'$TEST  QUIT:CH<0
+	. SET OUT=OUT_$ZCHAR(CH)
 	QUIT
 ; Entry point
 ; See docs/routines for details.;

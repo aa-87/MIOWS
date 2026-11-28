@@ -39,3 +39,7 @@ Run `bash scripts/ci/run-tests.sh network` from the repository root. The harness
 ## Byte-exact HTTP fixtures
 
 MIOETAGT, MIOSTATICT and MIOHTTPRESPT capture HTTP responses through M-mode file devices even when YottaDB runs in UTF-8. READWIRE^MIOTASSERT uses single-byte reads rather than record-oriented READ, preserving CRLF and binary data. CLOSEWIRE resets the file cursor column before closing to avoid an extra sequential-file newline. Tests check the actual CRLF header boundary, exact header values and response bodies; do not normalize away broken framing. Static input fixture files retain their existing creation semantics. Successful native tests remain silent.
+
+## WebSocket byte-mode regression checks
+
+The SHA-1 accept digest and frame header/mask/payload arithmetic operate on bytes regardless of the YottaDB process character set. MIOSHA1T asserts the RFC handshake value, standard digest vectors and binary input, without suppressing runtime failures. The external network test also checks binary ping/pong, UTF-8 text echo, extended payload lengths and the exact normal close code. A missing upgrade response is reported as an explicit EOF error. Native assertions are silent on success.

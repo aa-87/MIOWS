@@ -1,24 +1,19 @@
-MIOSHA1T
-	;
-	;
-	;
+MIOSHA1T ; SHA-1 byte and WebSocket accept regression tests.
+	DO TEST1,TEST2,TEST3
+	QUIT
 TEST1
-	N $ET S $ET="G ETSOCK^MIOWS"
-	S %WTCP=""
-	N secKey,expect,got
-	S secKey="dGhlIHNhbXBsZSBub25jZQ=="
-	S expect="s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
-	S got=$$WSACCEPT^MIOSHA1(secKey)
-	;W !,"Expected: ",expect,!
-	;W "Got     : ",got,!
-	W:(got'=expect) "MIOSHA1T-1 PASS?   : ",$S(got=expect:"YES",1:"NO"),!
-	Q
+	DO EQ^MIOTASSERT($$WSACCEPT^MIOSHA1("dGhlIHNhbXBsZSBub25jZQ=="),"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=","SHA1 RFC6455 accept")
+	QUIT
 TEST2
-	N secKey,expect,got
-	S secKey="dGhlIHNhbXBsZSBub25jZQ=="
-	S expect="s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
-	S got=$$WSACCEPT^MIOSHA1(secKey)
-	;W !,"Expected: ",expect,!
-	;W "Got     : ",got,!
-	W:(got'=expect) "MIOSHA1T-2 PASS?   : ",$S(got=expect:"YES",1:"NO"),!
-	Q
+	DO EQ^MIOTASSERT($$SHA1HEX^MIOSHA1(""),"da39a3ee5e6b4b0d3255bfef95601890afd80709","SHA1 empty")
+	DO EQ^MIOTASSERT($$SHA1HEX^MIOSHA1("abc"),"a9993e364706816aba3e25717850c26c9cd0d89d","SHA1 abc")
+	DO EQ^MIOTASSERT($$SHA1HEX^MIOSHA1("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),"84983e441c3bd26ebaae4aa1f95129e5e54670f1","SHA1 multiple blocks")
+	QUIT
+TEST3
+	NEW RAW,B
+	SET B=$ZCHAR(0,128,255,195,169)
+	SET RAW=$$SHA1RAW^MIOSHA1(B)
+	DO EQ^MIOTASSERT($ZLENGTH(RAW),20,"SHA1 raw byte length")
+	DO EQ^MIOTASSERT($$BIN2HEX^MIOSHA1(RAW),"ffd14921515ea5aa633a21fc3f2c7c11df325eac","SHA1 binary input")
+	DO EQ^MIOTASSERT($$B64ENC^MIOSHA1(B),"AID/w6k=","SHA1 base64 binary input")
+	QUIT

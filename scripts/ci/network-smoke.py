@@ -40,8 +40,13 @@ def upgrade(port, path, version="13"):
         )
         sock.sendall(req.encode("ascii"))
         reader = sock.makefile("rb")
-        first = reader.readline(4096).decode("ascii")
-        status = int(first.split()[1])
+        first = reader.readline(4096)
+        if not first:
+            raise EOFError(f"server closed {path} before HTTP upgrade response")
+        parts = first.split()
+        if not first.endswith(b"\r\n") or len(parts) < 2 or parts[0] != b"HTTP/1.1" or not parts[1].isdigit():
+            raise ValueError(f"invalid upgrade status line for {path}: {first!r}")
+        status = int(parts[1])
         headers = {}
         for _ in range(100):
             line = reader.readline(8192)
@@ -53,23 +58,41 @@ def upgrade(port, path, version="13"):
             headers[k.lower()] = v.strip()
         raise ValueError("too many response headers")
     except BaseException:
+        if "reader" in locals():
+            reader.close()
         sock.close()
         raise
 
 def frame(sock, opcode, payload):
-    assert len(payload) < 126
+    length = len(payload)
     mask = os.urandom(4)
-    sock.sendall(bytes([128 | opcode, 128 | len(payload)]) + mask +
-                 bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+    if length < 126:
+        header = bytes([128 | opcode, 128 | length])
+    elif length < 65536:
+        header = bytes([128 | opcode, 254]) + length.to_bytes(2, "big")
+    else:
+        header = bytes([128 | opcode, 255]) + length.to_bytes(8, "big")
+    sock.sendall(header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
 
 def receive(reader):
     head = reader.read(2)
     if len(head) != 2:
         raise EOFError("missing WebSocket frame")
     first, second = head
-    if second & 128 or (second & 127) >= 126:
+    if second & 128 or not first & 128 or first & 112:
         raise ValueError("unexpected server frame format")
-    payload = reader.read(second & 127)
+    length = second & 127
+    if length in (126, 127):
+        width = 2 if length == 126 else 8
+        ext = reader.read(width)
+        if len(ext) != width:
+            raise EOFError("truncated frame length")
+        length = int.from_bytes(ext, "big")
+    if length > 1048576:
+        raise ValueError("unexpected oversized response")
+    payload = reader.read(length)
+    if len(payload) != length:
+        raise EOFError("truncated frame payload")
     return first & 15, payload
 
 def main():
@@ -121,8 +144,17 @@ def main():
                 check(receive(reader) == (10, b"ping"), "masked ping / pong")
                 frame(sock, 1, b"hello")
                 check(receive(reader) == (1, b"hello"), "text echo")
+                binary = bytes([0, 128, 255, 195, 169, 13, 10])
+                frame(sock, 9, binary)
+                check(receive(reader) == (10, binary), "binary ping / pong")
+                utf8 = "MUMPS café 世界".encode("utf-8")
+                frame(sock, 1, utf8)
+                check(receive(reader) == (1, utf8), "UTF-8 text echo")
+                extended = b"x" * 300
+                frame(sock, 1, extended)
+                check(receive(reader) == (1, extended), "extended frame length echo")
                 frame(sock, 8, b"\x03\xe8")
-                check(receive(reader)[0] == 8, "close handshake")
+                check(receive(reader) == (8, b"\x03\xe8"), "close handshake")
             subprocess.run(["yottadb", "-run", "stop^MIO"], env=env, check=True, timeout=10)
             check(server.wait(timeout=10) == 0, "listener exits on stop")
             with socket.socket() as probe:
