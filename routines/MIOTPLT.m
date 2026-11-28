@@ -4,6 +4,7 @@ MIOTPLT
 	D MIOTF126,MIOTF126B,MIOTF127,MIOTF128,MIOTF129
 	D MIOTF130,MIOTF131,MIOTF132,MIOTF133
 	D TEST265,TEST266,TEST267
+	D PARTISOT
 	D MIOTF200,MIOTF201,MIOTF202,MIOTF203,MIOTF204
 	D MIOTF205,MIOTF206,MIOTF207,MIOTF208
 	;	
@@ -496,7 +497,7 @@ JSONTESTRUNNER(FP) ;
 	. N TEMPLATE S TEMPLATE=$G(TESTS("tests",A,"template"))
 	. N EXPECTED S EXPECTED=$G(TESTS("tests",A,"expected"))
 	. N CTX,CONF M CTX=TESTS("tests",A,"data")
-	. N ROOT,NTARR D SETUPPART(.CONF,.ROOT) 
+	. N ROOT D SETUPPART(.CONF,.ROOT)
 	. ; JSON parser workaround
 	. I $G(TESTS("tests",A,"name"))="Recursion",$G(TESTS("tests",A,"desc"))="The greater-than operator should properly recurse." D
 	. . S CTX("nodes",1,"nodes")=""
@@ -505,18 +506,20 @@ JSONTESTRUNNER(FP) ;
 	. I $D(TESTS("tests",A,"partials")) D
 	. . N ERR,P S P="" F  S P=$O(TESTS("tests",A,"partials",P)) Q:P=""  D
 	. . . K ^MIO("TPL","CACHE",ROOT_P)
-	. . . S NTARR(ROOT_P)="" D WRFILE(ROOT_P,TESTS("tests",A,"partials",P),.ERR) K ERR
+	. . . D WRFILE(ROOT_P,TESTS("tests",A,"partials",P),.ERR)
+	. . . D OK^MIOTASSERT('$D(ERR),"write partial "_HDR_" "_P) K ERR
 	. N TOK,OUT
 	. D RUNTEST1(HDR,DESC,TEMPLATE,EXPECTED,.CTX)
-	. ;CLEAR TEST DIR TEMP TPL CACHE
-	. N A S A="" F  S A=$O(^MIO("TPL","CACHE",A)) Q:A=""  I A[ROOT,$E(A,1,$L(ROOT))=ROOT K ^MIO("TPL","CACHE",A)
-	D RMDIR(ROOT)
-	USE $PRINCIPAL WRITE !,"MIOWS_FIXTURE ",FP," ",CASES,!
+	. ; Every fixture owns its files and compiled cache, including missing partials.
+	. D RMDIR(ROOT)
+	I $G(MIOFIXTURE) USE $PRINCIPAL WRITE !,"MIOWS_FIXTURE ",FP," ",CASES,!
 	;
 	Q	
 SETUPPART(CONF,ROOT)
 	M CONF=^MIO("CONF")
 	S ROOT="templates/test-MIOTPL-"_$J_"/"
+	; Remove leftovers from interrupted runs before creating the fixture.
+	D RMDIR(ROOT)
 	D MKDIR(ROOT)
 	D MKDIR(ROOT_"partials/")
 	S CONF("templates","root")=ROOT
@@ -570,10 +573,15 @@ MKDIR(PATH) ; mkdir -p PATH (best-effort)
 	S CMD="mkdir -p "_PATH
 	ZSY CMD
 	Q
-RMDIR(PATH) ; rm -rf PATH (best-effort)
-	N CMD
-	S CMD="rm -rf "_PATH
+RMDIR(PATH) ; Clean only the test-owned directory and its compiled entries.
+	N CMD,FP,ROOT
+	S ROOT=$G(PATH) Q:ROOT=""
+	I $E(ROOT,1,14)'="templates/test" Q
+	I $E(ROOT,$L(ROOT))'="/" S ROOT=ROOT_"/"
+	S CMD="rm -rf "_$$SHQ(ROOT)
 	ZSY CMD
+	; Use the same exact directory prefix, never clear unrelated templates.
+	S FP="" F  S FP=$O(^MIO("TPL","CACHE",FP)) Q:FP=""  I $E(FP,1,$L(ROOT))=ROOT K ^MIO("TPL","CACHE",FP)
 	Q
 ;--- Lambda implementations used by tests -=--
 ;LAM_VAR_WORLD
@@ -3179,3 +3187,20 @@ TEST000
 	D RUNTEST1(HDR,DESC,TEMPLATE,EXPECTED,.CTX)
 	Q
 	;
+
+PARTISOT ; Consecutive fixtures must not inherit partial files or cache.
+	N CONF,ROOT,ERR,CTX,TEMPLATE,EXPECTED,HDR,DESC,TOK,OUT
+	S HDR="[MIOTPLT][PARTISOT]",DESC=HDR_"[fixture isolation]"
+	D SETUPPART(.CONF,.ROOT)
+	D WRFILE(ROOT_"isolation","previous fixture",.ERR)
+	D OK^MIOTASSERT('$D(ERR),"write isolation partial")
+	S TEMPLATE="{{>isolation}}",EXPECTED="previous fixture"
+	D RUNTEST1(HDR,DESC,TEMPLATE,EXPECTED,.CTX)
+	; Start the next fixture even if cleanup was skipped by the previous one.
+	D SETUPPART(.CONF,.ROOT)
+	D EQ^MIOTASSERT($$FILEEXISTS^MIOTPL(ROOT_"isolation"),0,"fixture file removed")
+	D NOTHAS^MIOTASSERT($NA(^MIO("TPL","CACHE",ROOT_"isolation")),"fixture cache removed")
+	S EXPECTED=""
+	D RUNTEST1(HDR,DESC,TEMPLATE,EXPECTED,.CTX)
+	D RMDIR(ROOT)
+	Q

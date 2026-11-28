@@ -149,7 +149,7 @@ D ^MIOSTARTT
 D ^MIOAPIT
 ```
 
-MIOTASSERT prints assertion failures as FAIL: messages; MIOTPLT also reports fixture execution counts. A quiet run alone is not proof of success. For isolated execution, completion checks and saved logs:
+MIOTASSERT prints assertion failures as FAIL: messages. Native test routines are silent on success; fixture counts and completion markers are emitted only by the dedicated CI wrapper. A quiet run alone is not proof of execution coverage. For isolated execution, completion checks and saved logs:
 
 ```bash
 python3 scripts/ci/check-boundary.py
