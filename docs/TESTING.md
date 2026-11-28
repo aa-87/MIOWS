@@ -47,3 +47,7 @@ The SHA-1 accept digest and frame header/mask/payload arithmetic operate on byte
 ### Exact WebSocket reads
 
 After upgrade the socket is in raw byte mode. Small fields and payload chunks are checked by actual byte count, not by a caller's $TEST (argumentless DO restores it). Chunk reads accumulate partial TCP delivery within a deadline. The network gate also splits a masked ping across multiple writes. On failure the test listener enables isolated diagnostics containing only a fixed stage, frame error code or numeric runtime error and routine location; production startup does not enable this flag. No request payloads, headers or credentials are captured.
+
+## Documentation consistency gate
+
+Run `python3 scripts/ci/build-llms.py --check` without YottaDB to verify the LLM context bundle, indexed local paths and public API signatures. Run the same script without `--check` to regenerate llms-full.txt. The generated file is not hand-edited. The gate is separate from the six native/runtime gates; it does not compile M snippets or certify generated applications.

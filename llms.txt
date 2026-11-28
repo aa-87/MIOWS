@@ -1,0 +1,45 @@
+# MIOWS
+
+> Native MUMPS/YottaDB HTTP/1.1 and WebSocket server with MIOTPL Mustache SSR. Build web applications close to existing M code and globals, without an external production backend runtime.
+
+Use the checked-out source as authority. Native configuration and route registration live in MIO.m. HTTP handlers receive DEV, CONF, REQ, CTX by reference. Keep application data bounded, templates trusted, tests silent on success. MIOTPL callable context values require special validation; do not pass raw untrusted request values into templates. Use a disposable database and private network. No general security or protocol certification is claimed.
+
+## Start here
+- [README](README.md): Overview, quick start and examples.
+- [Agent instructions](AGENTS.md): Coding and verification rules.
+- [LLM guide](docs/LLM-GUIDE.md): Workflow for generating native applications.
+- [Full context bundle](llms-full.txt): Generated offline documentation and example guides.
+- [Public API](docs/API.md): Exact startup, routing, request and response signatures.
+- [Getting started](docs/GETTING_STARTED.md): Native application setup.
+
+## Developer reference
+- [Architecture](docs/ARCHITECTURE.md): Module responsibilities.
+- [Routing](docs/ROUTING.md): Registration and metadata.
+- [Requests](docs/REQUEST.md): Parsed fields and body iteration.
+- [Responses](docs/RESPONSE.md): HTTP response contracts.
+- [MIOTPL](docs/MIOTPL.md): Mustache template engine.
+- [Template context](docs/TEMPLATE-CONTEXT.md): Data shapes and callable-value safety.
+- [Recipes](docs/RECIPES.md): Common implementation patterns.
+- [Prompts](docs/PROMPTS.md): Copyable development and review prompts.
+- [Authentication](docs/MIOAUTH_key_model.md): Key model.
+- [API stability](docs/API-STABILITY.md): Pre-1.0 policy.
+- [Compatibility](docs/COMPATIBILITY.md): Fixture evidence and limitations.
+- [Deployment](docs/DEPLOYMENT.md): Isolation and operational constraints.
+- [Security](SECURITY.md): Reporting policy.
+- [Testing](docs/TESTING.md): Native tests and CI gates.
+
+## Examples
+- [Catalog](examples/README.md): Learning path.
+- [Starter](examples/starter/README.md): SSR, layout and assets.
+- [Hello](examples/hello/README.md): Minimal routes.
+- [REST](examples/rest/README.md): Form input and JSON output, persistence.
+- [Blog](examples/blog/README.md): Lists and partials.
+- [Contacts](examples/contacts/README.md): Local forms and pagination.
+- [Realtime](examples/realtime/README.md): Persistent WebSocket counter.
+- [Protected API](examples/secure/README.md): API key and role checks.
+
+## Optional
+- [Contributing](CONTRIBUTING.md): Contribution policy.
+- [MIO source](routines/MIO.m): Convenience API implementation.
+- [MIOTPL source](routines/MIOTPL.m): Template implementation.
+- [Native tests](routines/MIOTESTS.m): Aggregate regression entry point.

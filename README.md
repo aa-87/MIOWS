@@ -6,6 +6,10 @@ A MUMPS-native HTTP/1.1 and WebSocket application server for YottaDB. Build APIs
 
 [Getting started](docs/GETTING_STARTED.md) · [Public API](docs/API.md) · [Starter application](examples/starter/README.md) · [Architecture](docs/ARCHITECTURE.md) · [MIOTPL](docs/MIOTPL.md) · [Compatibility](docs/COMPATIBILITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)
 
+## Develop with an LLM
+
+Start with [llms.txt](llms.txt), or provide [llms-full.txt](llms-full.txt) as a single offline context file. [AGENTS.md](AGENTS.md) defines native coding and testing conventions; the [LLM guide](docs/LLM-GUIDE.md), [template context contracts](docs/TEMPLATE-CONTEXT.md) and [copyable prompts](docs/PROMPTS.md) help generate and review M routines and Mustache interfaces. The bundle is generated from repository sources and checked in CI. Use synthetic data only and review generated code before running it.
+
 ## Quick start
 
 From the repository root, with YottaDB installed and a dedicated development database:

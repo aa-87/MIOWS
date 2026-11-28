@@ -25,3 +25,7 @@ A successful run with all eight counts confirmed supports the statement **100% o
 References: [Mustache specification](https://github.com/mustache/spec), [mustache.js](https://github.com/janl/mustache.js). Keep template source and callable lambda values trusted; raw interpolation does not escape HTML. See [MIOTPL API reference](MIOTPL.md).
 
 Native MIOTPL tests are silent on success. The dedicated template CI wrapper enables per-group fixture counts without changing ordinary test output. File-backed partial fixtures are isolated from each other on disk and in the compiled cache.
+
+## Recorded verification
+
+[GitHub Actions run 46202992588](https://github.com/aa-87/MIOWS/actions/runs/46202992588) at commit `522c890ca6819d096961a9d8704259237e99b454` completed successfully in YottaDB r2.02 UTF-8 mode, including all six gates and all 184 bundled fixtures in the template gate. This is evidence for that revision, not a claim of complete mustache.js API equivalence or future compatibility.

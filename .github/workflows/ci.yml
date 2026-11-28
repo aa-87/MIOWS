@@ -6,6 +6,12 @@ on:
 permissions:
   contents: read
 jobs:
+  documentation:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify LLM documentation bundle
+        run: python3 scripts/ci/build-llms.py --check
   tests:
     runs-on: ubuntu-22.04
     timeout-minutes: 25

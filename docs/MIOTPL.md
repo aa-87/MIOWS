@@ -275,7 +275,7 @@ MIOTPL supports Mustache-style lambdas.
 
 A lambda is a callable value in the context.
 
-In this implementation, it is represented as a string that starts with `$$`.
+In this implementation, it is represented as a string that starts with `$` after trimming. **Never place unvalidated user-controlled values in a rendering context:** callable-looking values can execute M code even through escaped interpolation. See [template context contracts](TEMPLATE-CONTEXT.md) for validation guidance.
 
 Example context:
 
