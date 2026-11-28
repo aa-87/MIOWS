@@ -127,7 +127,7 @@ INITX(CONF,APP,ERR,PORT) ; Initialize without opening a socket.
 	DO ENSURE^MIOMW(.CONF)
 	DO REG(.CONF)
 	; Optional trusted legacy application hook; ordinary apps use REG above.
-	IF $GET(APP)'="" DO @APP(.CONF)
+	IF $GET(APP)'="" DO @(APP_"(.CONF)")
 	DO COMPILE^MIOROUTE
 	IF '$GET(^MIO("ROUTE","COMPILE","ok")) DO  QUIT 0
 	. MERGE ERR=^MIO("ROUTE","COMPILE","err")
