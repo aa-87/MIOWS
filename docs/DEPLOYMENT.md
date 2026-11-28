@@ -6,7 +6,7 @@ This extraction is not a production security audit. Old deployment manifests are
 
 MIOSOCK.LISTEN opens PORT:TCP without applying server.listen.host. Do not assume loopback-only binding. Restrict port 9080 with a firewall or private network and use a trusted TLS reverse proxy for external clients. Verify bindings using ss -ltnp and an external connectivity check. Configure WebSocket proxy upgrade and idle timeouts explicitly. Do not expose the native port directly on the public internet.
 
-Use a dedicated unprivileged identity, dedicated YottaDB database and narrow writable directory. Run yottadb -run serve^MIO under a supervisor. Verify stop/restart behavior: the inherited daemon uses control globals and background connection jobs, and foreground supervision does not guarantee job cleanup.
+Use a dedicated unprivileged identity, dedicated YottaDB database and narrow writable directory. Run yottadb -run serve^MIO under a supervisor. The stop command signals the listener, which closes its own socket after the current wait cycle. Existing connection jobs are not guaranteed to drain or exit immediately. Use a dedicated global directory per instance and verify shutdown under the chosen supervisor.
 
 ## Configuration
 
@@ -17,3 +17,7 @@ Static files, debug/metrics endpoint exposure and template precompilation are di
 Set actual secrets before enabling protected API handlers. No default API key is supplied; an empty configured key now denies protected API-key requests. Review route and prefix settings. MIOAUTH has inherited default exemptions for some operational endpoints including /metrics; protect opt-in endpoints at the proxy/network. See [authentication key model](MIOAUTH_key_model.md). Validate headers, limits, timeouts, rate limits and trusted proxy behavior in the intended deployment.
 
 No native TLS, HTTP/2, HTTP/3, formal protocol compliance or HIPAA certification is claimed.
+
+## WebSocket boundary
+
+An upgrade now requires a registered WS route and passes through authentication before the handshake. Only enable routes intentionally. Browser origin restrictions, complete RFC validation, active connection draining and interface-specific binding still require further hardening. Do not expose the raw listener directly to the public internet.

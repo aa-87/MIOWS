@@ -30,9 +30,9 @@ MIOD ; Worker daemon. Accepts connections and runs request lifecycle.;
 ; See docs/routines for details.;
 	;
 STERR
-	ZSHOW "*":^AAA
-	S ^AAA=$ZSTATUS
-	Q
+	; Never persist local variables, request headers or secrets on an error.
+	SET $ECODE=""
+	HALT
 	;
 START(CONF,PORT)
 	NEW ZJ S ZJ=0 S PORT=$G(PORT)
@@ -53,7 +53,7 @@ RUN(PORT)
 	;	
 	;	
 	W /LISTEN(5) NEW KEY FOR  QUIT:+$G(^MIO("CTL",$J,"STOP"))!($G(^MIO("CTL"))="STOP")  DO
-	. DO WAIT^MIOSOCK(DEV,10,.KEY)
+	. DO WAIT^MIOSOCK(DEV,1,.KEY)
 	. IF KEY="" QUIT
 	. I $P(KEY,"|")="CONNECT" D
 	. . N HANDLE,ADDR
@@ -63,18 +63,16 @@ RUN(PORT)
 	. . N ARG S ARG=Q_"SOCKET:"_HANDLE_Q
 	. . N J S J="JOBCONN(ADDR,HANDLE):(input="_ARG_":output="_ARG_")"
 	. . J @J
+	DO CLOSE^MIOSOCK(DEV)
+	USE $PRINCIPAL
+	KILL ^MIO("CTL",$J)
 	QUIT
 	;
-STOP ; to do -> make sure to kill the pid associated after checking
-	S ^MIO("CTL")="STOP"
-	N P S P="" F  S P=$O(^MIO("CTL",P)) Q:P=""  S ^MIO("CTL",P,"STOP")=1
-	N DEV,P S P="" F  S P=$O(^MIO("CTL",P)) Q:P=""  I P'="STOP" S DEV=^MIO("CTL",P,"DEV")  D
-	. I DEV]"" H $G(^MIO("CONF","server","process","gracefulShutdownSeconds"),1) D CLOSE^MIOSOCK(DEV) I $T D
-	. . D INFO^MIOLOG("listen_device_closed,","port=["_^MIO("CTL",P,"PORT")_"] pid=["_P_"]")
-	. . K ^MIO("CTL",P) 
-	D INFO^MIOLOG("mio_server_stopped","")
+STOP ; Signal listener; only its owning process can close the device.
+	SET ^MIO("CTL")="STOP"
 	QUIT
 	;
+
 JOBCONN(ADDR,HANDLE)
 	NEW CONF MERGE CONF=^MIO("CONF")
 	; Ensure router middleware pipeline is configured (CORS/Auth/AccessLog defaults)
@@ -120,13 +118,13 @@ JOBCONN(ADDR,HANDLE)
 	. KILL REQ,ERR
 	. SET CTX("request_id")=$$UUID^MIOUTIL()
 	. SET CTX("t0us")=$$TSUS^MIOMET()
-	. KILL CTX("status"),CTX("route"),CTX("skip_metrics"),CTX("match"),CTX("is_websocket"),CTX("bytes_in"),CTX("bytes_out"),CTX("error"),CTX("met")
+	. KILL CTX("status"),CTX("route"),CTX("skip_metrics"),CTX("match"),CTX("is_websocket"),CTX("bytes_in"),CTX("bytes_out"),CTX("error"),CTX("met"),CTX("auth"),CTX("err")
 	. ;
 	. KILL ^TMP($J,"MIOHTTP","RESP"),^TMP($J,"MIOHTTP","STREAM")
 	. ;
 	. ;
 	. NEW TPARSE SET TPARSE="" 
-	. NEW OK SET OK=$$PARSE^MIOHTTPMPU(.CONF,.REQ,.MP,.ERR),OK=$$PARSE^MIOHTTP(DEV,.CONF,.REQ,.ERR)
+	. NEW OK SET OK=$PARSE^MIOHTTP(DEV,.CONF,.REQ,.ERR)
 	. IF METEN!LOGEN SET TPARSE=$$TSUS^MIOMET(),CTX("met","parse_ms")=((TPARSE-$GET(CTX("t0us")))/1000)
 	. IF 'OK DO  QUIT
 	. . ; Access log parse failures (best effort)
@@ -185,7 +183,8 @@ JOBCONN(ADDR,HANDLE)
 	. . SET REQ("http_method")=$GET(REQ("method"))
 	. . SET REQ("method")="WS"
 	. . DO ACCEPT^MIOWS(DEV,.CONF,.REQ,.CTX)
-	. . S DONE=1
+	. . DO BODYFREE^MIOHTTP(.REQ)
+	. . SET DONE=1
 	. ; Decide connection persistence for THIS response.;
 	. NEW KEEP SET KEEP=$$KASHOULD(.CONF,.REQ,NREQ,KAEN,KAMAX)
 	. SET CONF("server","http","defaultResponseHeaders","Connection")=$$KACONN(.REQ,KEEP)

@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [core, template]
+        suite: [core, template, network]
     steps:
       - uses: actions/checkout@v4
       - name: Check standalone boundary
@@ -22,7 +22,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y curl ca-certificates file libicu-dev libncurses5-dev libreadline-dev libssl-dev libjansson-dev libconfig-dev libelf-dev tcsh
           curl --fail --show-error --location https://download.yottadb.com/ydbinstall.sh -o "$RUNNER_TEMP/ydbinstall.sh"
-          sudo bash "$RUNNER_TEMP/ydbinstall.sh" --utf8 r2.02
+          sudo bash "$RUNNER_TEMP/ydbinstall.sh" --utf8 default --installdir /opt/yottadb/ci --verbose r2.02
+          test -f /opt/yottadb/ci/ydb_env_set
+          echo "YDB_ENV_SET=/opt/yottadb/ci/ydb_env_set" >> "$GITHUB_ENV"
+          /opt/yottadb/ci/yottadb -version
       - name: Run regression suite
         run: bash scripts/ci/run-tests.sh ${{ matrix.suite }}
       - name: Upload test output

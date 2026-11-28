@@ -135,7 +135,7 @@ python3 scripts/ci/check-boundary.py
 bash scripts/ci/run-tests.sh all
 ```
 
-The separate template gate checks all eight fixture counts. Additional standalone routines such as MIOWST are not yet part of the aggregate. See [Testing](docs/TESTING.md) and [GitHub Actions](https://github.com/aa-87/MIOWS/actions) for reproducible results.
+The separate template gate checks all eight fixture counts. The network gate starts a real listener in a disposable database and checks HTTP, SSR, authentication, WebSocket handshakes and shutdown. Additional standalone routines such as MIOWST are not yet part of the aggregate. See [Testing](docs/TESTING.md) and [GitHub Actions](https://github.com/aa-87/MIOWS/actions) for reproducible results.
 
 ## Related projects
 

@@ -20,7 +20,10 @@ set -u
 [[ "${ydb_gbldir:-}" == "$work/"* ]] || { echo 'Refusing to use a database outside isolated test workspace.' >&2; exit 2; }
 export ydb_routines="$work/routines ${ydb_routines:-}"
 export gtmroutines="$ydb_routines"
-unset MWS_CONF
+unset MWS_CONF MIO_API_KEY
+# Keep a record of the actual runtime and character mode.
+yottadb -version
+printf 'Character mode: %s\n' "${ydb_chset:-M}"
 mkdir -p "$root/test-results"
 run_suite() {
   local entry=$1 marker=$2 output="$root/test-results/$3.log"
@@ -49,9 +52,13 @@ COUNTS
   fi
   echo "PASS: $entry"
 }
+run_network() {
+  python3 "$root/scripts/ci/network-smoke.py" "$root/test-results/network-server.log" 2>&1 | tee "$root/test-results/network.log"
+}
 case "${1:-all}" in
   core) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core ;;
   template) run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template ;;
-  all) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template ;;
-  *) echo 'Usage: run-tests.sh [all|core|template]' >&2; exit 2 ;;
+  network) run_network ;;
+  all) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template; run_network ;;
+  *) echo 'Usage: run-tests.sh [all|core|template|network]' >&2; exit 2 ;;
 esac

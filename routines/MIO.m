@@ -142,7 +142,6 @@ FAIL(ERR)
 	;
 stop
 	DO STOP^MIOD
-	SET ^MIO("CTL","STOP")=1
 	WRITE "stop requested",!
 	QUIT
 	;

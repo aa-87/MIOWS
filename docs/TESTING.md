@@ -19,3 +19,7 @@ Success requires zero process exit, no recognized failure markers, a completion 
 - Confirm old desktop routes are absent and diagnostics are not exposed by default.
 - Record runtime version and CI URL; publish compatibility percentages only from recorded results.
 - Review security, configuration and dependencies before making production claims.
+
+## Network smoke gate
+
+Run `bash scripts/ci/run-tests.sh network` from the repository root. The harness creates a disposable database and starts the test-only MIONETT listener on an ephemeral port. Python's standard library is used only as an external test client, not as a production dependency. It checks HTTP home, health/readiness, MIOTPL rendering, missing routes, disabled diagnostics, missing and placeholder API keys, WebSocket route and auth rejection, version rejection, handshake accept value, masked ping/pong, text echo, close, and listener shutdown. Logs are retained in test-results/. The gate is not a full RFC conformance or load test. Run only in a trusted isolated environment; the inherited socket binds by port rather than interface.

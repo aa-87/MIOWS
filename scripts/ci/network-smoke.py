@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Black-box smoke tests; standard library only; launched in disposable YDB."""
+import base64
+import hashlib
+import http.client
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOST = "127.0.0.1"
+KEY = "dGhlIHNhbXBsZSBub25jZQ=="
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+    print("PASS:", message, flush=True)
+
+def http(port, path, method="GET", headers=None):
+    conn = http.client.HTTPConnection(HOST, port, timeout=5)
+    try:
+        conn.request(method, path, headers={"Connection": "close", **(headers or {})})
+        res = conn.getresponse()
+        return res.status, res.read()
+    finally:
+        conn.close()
+
+def upgrade(port, path, version="13"):
+    sock = socket.create_connection((HOST, port), timeout=5)
+    try:
+        req = (
+            f"GET {path} HTTP/1.1\r\nHost: {HOST}:{port}\r\n"
+            "Connection: Upgrade\r\nUpgrade: websocket\r\n"
+            f"Sec-WebSocket-Version: {version}\r\nSec-WebSocket-Key: {KEY}\r\n\r\n"
+        )
+        sock.sendall(req.encode("ascii"))
+        reader = sock.makefile("rb")
+        first = reader.readline(4096).decode("ascii")
+        status = int(first.split()[1])
+        headers = {}
+        for _ in range(100):
+            line = reader.readline(8192)
+            if line == b"\r\n":
+                return sock, reader, status, headers
+            if not line or b":" not in line:
+                raise ValueError("invalid response header")
+            k, v = line.decode("ascii").split(":", 1)
+            headers[k.lower()] = v.strip()
+        raise ValueError("too many response headers")
+    except BaseException:
+        sock.close()
+        raise
+
+def frame(sock, opcode, payload):
+    assert len(payload) < 126
+    mask = os.urandom(4)
+    sock.sendall(bytes([128 | opcode, 128 | len(payload)]) + mask +
+                 bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+def receive(reader):
+    head = reader.read(2)
+    if len(head) != 2:
+        raise EOFError("missing WebSocket frame")
+    first, second = head
+    if second & 128 or (second & 127) >= 126:
+        raise ValueError("unexpected server frame format")
+    payload = reader.read(second & 127)
+    return first & 15, payload
+
+def main():
+    # Ephemeral port selection; a bind collision is a real test failure.
+    with socket.socket() as probe:
+        probe.bind((HOST, 0))
+        port = probe.getsockname()[1]
+    env = dict(os.environ, MIO_TEST_PORT=str(port))
+    env.pop("MIO_API_KEY", None)
+    log = Path(sys.argv[1])
+    with log.open("wb") as output:
+        server = subprocess.Popen(["yottadb", "-run", "MIONETT"], env=env,
+                                  stdout=output, stderr=subprocess.STDOUT,
+                                  start_new_session=True)
+        try:
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                if server.poll() is not None:
+                    raise RuntimeError("listener exited before becoming ready")
+                try:
+                    status, body = http(port, "/healthz")
+                    if status == 200:
+                        break
+                except (OSError, http.client.HTTPException):
+                    time.sleep(0.25)
+            else:
+                raise TimeoutError("health endpoint did not become ready")
+            check(status == 200 and json.loads(body)["status"] == "ok", "health")
+            check(http(port, "/") == (200, b"Hello from MIOWS"), "default M route")
+            check(http(port, "/readyz")[0] == 200, "readiness")
+            check(http(port, "/render") == (200, b"<h1>Hello MUMPS</h1>"), "MIOTPL HTTP rendering")
+            check(http(port, "/missing")[0] == 404, "unknown HTTP route")
+            check(http(port, "/bench")[0] == 404, "benchmark not exposed")
+            check(http(port, "/metrics")[0] in (401, 404), "metrics not exposed")
+            check(http(port, "/api/private")[0] == 401, "protected route without key")
+            check(http(port, "/api/private", headers={"X-Api-Key": "change-me"})[0] == 401,
+                  "default key rejected")
+            for path, version, want in [("/ws", "13", 404), ("/api/test-ws", "13", 401),
+                                        ("/test-ws", "12", 400)]:
+                sock, reader, status, _ = upgrade(port, path, version)
+                with sock, reader:
+                    check(status == want, f"upgrade {path} v{version}: {want}")
+            sock, reader, status, headers = upgrade(port, "/test-ws")
+            with sock, reader:
+                expected = base64.b64encode(hashlib.sha1((KEY + GUID).encode()).digest()).decode()
+                check(status == 101 and headers.get("sec-websocket-accept") == expected,
+                      "registered WebSocket handshake")
+                frame(sock, 9, b"ping")
+                check(receive(reader) == (10, b"ping"), "masked ping / pong")
+                frame(sock, 1, b"hello")
+                check(receive(reader) == (1, b"hello"), "text echo")
+                frame(sock, 8, b"\x03\xe8")
+                check(receive(reader)[0] == 8, "close handshake")
+            subprocess.run(["yottadb", "-run", "stop^MIO"], env=env, check=True, timeout=10)
+            check(server.wait(timeout=10) == 0, "listener exits on stop")
+            with socket.socket() as probe:
+                probe.settimeout(1)
+                check(probe.connect_ex((HOST, port)) != 0, "listener socket closed")
+        finally:
+            if server.poll() is None:
+                os.killpg(server.pid, signal.SIGTERM)
+                try:
+                    server.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(server.pid, signal.SIGKILL)
+                    server.wait(timeout=5)
+
+if __name__ == "__main__":
+    main()

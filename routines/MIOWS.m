@@ -1,10 +1,21 @@
 MIOWS ; WebSocket protocol handler (RFC 6455).;
 ;
-WSECHO(DEV,CONF,REQ,CTX)
-	F  Q:$G(CTX("stop"))  H 0.5 S X=$G(X)_"X" D:'$G(CTX("stop")) SENDTEXT(.DEV,"THE TIME NOW IS "_$H) D:'$G(CTX("stop")) SENDTEXT(.DEV,$c(10)_X_$C(10)_$L(X))
+WSECHO(DEV,CONF,REQ,CTX) ; Opt-in text echo, one message per dispatch.
+	DO SENDTEXT(.DEV,$GET(CTX("payload")))
+	SET CTX("ws","keep_open")=1
 	QUIT
 	;
 ACCEPT(DEV,CONF,REQ,CTX)
+	; Match and authorize BEFORE switching protocols.
+	IF $GET(REQ("http_method"))'="GET" DO FAIL(.DEV,.CONF,.CTX,"invalid_ws_method") QUIT
+	IF $GET(REQ("hdr","sec-websocket-version"))'="13" DO FAIL(.DEV,.CONF,.CTX,"unsupported_ws_version") QUIT
+	DO PREMATCH^MIOROUTE(.REQ,.CTX)
+	IF '$GET(CTX("match","ok")) DO  QUIT
+	. NEW OBJ SET OBJ("error")="not_found",OBJ("routine")="MIOWS"
+	. DO RESPJSONX^MIOHTTP(.DEV,.CONF,404,.OBJ,$GET(CTX("request_id")),.CTX)
+	SET CTX("route")=$GET(CTX("match","route"))
+	MERGE REQ("params")=CTX("match","params")
+	IF '$ENFORCE^MIOAUTH(.DEV,.CONF,.REQ,.CTX) QUIT
 	NEW KEY SET KEY=$GET(REQ("hdr","sec-websocket-key"))
 	IF KEY="" DO FAIL(.DEV,.CONF,.CTX,"missing_sec_websocket_key") QUIT
 	NEW ACC S ACC=$$WSACCEPT^MIOSHA1(KEY)
