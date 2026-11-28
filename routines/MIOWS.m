@@ -15,7 +15,7 @@ ACCEPT(DEV,CONF,REQ,CTX)
 	. DO RESPJSONX^MIOHTTP(.DEV,.CONF,404,.OBJ,$GET(CTX("request_id")),.CTX)
 	SET CTX("route")=$GET(CTX("match","route"))
 	MERGE REQ("params")=CTX("match","params")
-	IF '$ENFORCE^MIOAUTH(.DEV,.CONF,.REQ,.CTX) QUIT
+	IF '$$ENFORCE^MIOAUTH(.DEV,.CONF,.REQ,.CTX) QUIT
 	NEW KEY SET KEY=$GET(REQ("hdr","sec-websocket-key"))
 	IF KEY="" DO FAIL(.DEV,.CONF,.CTX,"missing_sec_websocket_key") QUIT
 	NEW ACC S ACC=$$WSACCEPT^MIOSHA1(KEY)

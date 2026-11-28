@@ -124,7 +124,7 @@ JOBCONN(ADDR,HANDLE)
 	. ;
 	. ;
 	. NEW TPARSE SET TPARSE="" 
-	. NEW OK SET OK=$PARSE^MIOHTTP(DEV,.CONF,.REQ,.ERR)
+	. NEW OK SET OK=$$PARSE^MIOHTTP(DEV,.CONF,.REQ,.ERR)
 	. IF METEN!LOGEN SET TPARSE=$$TSUS^MIOMET(),CTX("met","parse_ms")=((TPARSE-$GET(CTX("t0us")))/1000)
 	. IF 'OK DO  QUIT
 	. . ; Access log parse failures (best effort)
