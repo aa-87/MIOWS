@@ -12,7 +12,11 @@ Example source files are linked by their guides; this is not a complete source t
 
 Use the checked-out source as authority. Native configuration and route registration live in MIO.m. HTTP handlers receive DEV, CONF, REQ, CTX by reference. Keep application data bounded, templates trusted, tests silent on success. MIOTPL callable context values require special validation; do not pass raw untrusted request values into templates. Use a disposable database and private network. No general security or protocol certification is claimed.
 
+License: MIT. Copyright (c) 2026 Ahmed Abdelrazek. Preserve the license and applicable third-party notices.
+
 ## Start here
+- [License](LICENSE): MIT permission and warranty terms.
+- [Notices](NOTICE.md): Copyright, provenance and third-party fixture attribution.
 - [README](README.md): Overview, quick start and examples.
 - [Agent instructions](AGENTS.md): Coding and verification rules.
 - [LLM guide](docs/LLM-GUIDE.md): Workflow for generating native applications.
@@ -62,7 +66,7 @@ Applies to the whole repository. Read [API.md](docs/API.md), [LLM-GUIDE.md](docs
 
 - MIOWS is a native M/YottaDB HTTP/1.1 and WebSocket server, not MIOOS. Keep production logic in M; no Node.js/Python backend, npm requirement or JSON configuration file. Python and shell are permitted for development and CI only.
 - Keep example applications outside routines/. Prefer a trusted REG^APP registration hook over edits to core routines. Do not import desktop, terminal, registry or playground code.
-- Preserve existing documented entry points, copyright notices and test assertions. Do not choose a license or claim redistribution rights on the maintainer's behalf.
+- Preserve existing documented entry points, copyright notices and test assertions. Respect the root MIT LICENSE and NOTICE.md, preserve third-party notices, and do not change license terms or claim rights beyond the maintainer's authority.
 - Prefer structured DO blocks, explicit QUIT, no new GOTO or ZSYSTEM in production. Use NEW for locals; preserve case-sensitive labels and by-reference arguments. Do not replace a user-defined extrinsic's double dollar sign with a single dollar sign. No spaces inside M argument lists outside string literals.
 - Use explicit ERR("routine") and ERR("error") for new error contracts; preserve existing contracts (MIOTPL also uses code/msg). Never expose internal errors, credentials or full local variable dumps to clients.
 - Keep MAXSTRING-safe bounded scalars and stream larger data. Use $ZLENGTH, $ZEXTRACT, $ZASCII and $ZCHAR for binary protocols; character operations are appropriate for validated text. Do not rely on $TEST across argumentless DO blocks or across calls unless the documented contract guarantees it.
@@ -91,6 +95,10 @@ Inspect existing code and tests; define routes, data shapes and trust boundaries
 # MIOWS
 
 **Bring MUMPS to the Web.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Created and maintained by **Ahmed Abdelrazek**.
 
 A MUMPS-native HTTP/1.1 and WebSocket application server for YottaDB. Build APIs, server-rendered websites and real-time applications directly in M, close to your data. No Node.js or Python application runtime is required.
 
@@ -273,7 +281,7 @@ The separate template gate checks all eight fixture counts. The network gate sta
 
 ## License and contribution
 
-Original copyright notices are retained. A license must be selected by the copyright holder before advertising this distribution as open source. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [source manifest](docs/source-manifest.json).
+MIOWS is available under the permissive [MIT License](LICENSE). Copyright (c) 2026 Ahmed Abdelrazek. Use, modify, integrate and redistribute the software, including in commercial and proprietary applications, subject to the license's notice-preservation requirement. See [NOTICE.md](NOTICE.md) for inherited and third-party attribution, [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [source manifest](docs/source-manifest.json).
 
 --- FILE: CONTRIBUTING.md ---
 
@@ -285,6 +293,8 @@ Run the boundary check and all six YottaDB gates in a disposable database. Inclu
 
 Read [AGENTS.md](AGENTS.md) for project rules. Regenerate the context bundle after editing included docs or examples: `python3 scripts/ci/build-llms.py`. Check it using `python3 scripts/ci/build-llms.py --check`.
 
+Contributions are intended for distribution under the project's [MIT License](LICENSE). Submit only work you have permission to contribute under compatible terms and identify third-party material and its license. See [NOTICE.md](NOTICE.md).
+
 --- FILE: SECURITY.md ---
 
 # Security policy
@@ -292,6 +302,75 @@ Read [AGENTS.md](AGENTS.md) for project rules. Regenerate the context bundle aft
 Do not include credentials, patient information, private keys or live exploit details in public issues. Contact the maintainer through GitHub private vulnerability reporting if enabled, or request a private reporting channel without posting sensitive details. Include affected commit, runtime, minimal reproduction in a disposable environment and impact.
 
 Review [deployment constraints](docs/DEPLOYMENT.md) before exposing a listener. No security certification or guaranteed response SLA is claimed.
+
+--- FILE: LICENSE ---
+
+MIT License
+
+Copyright (c) 2026 Ahmed Abdelrazek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- FILE: NOTICE.md ---
+
+# Copyright and third-party notices
+
+MIOWS is developed by Ahmed Abdelrazek. Copyright (c) 2026 Ahmed Abdelrazek.
+
+The MIOWS project code and documentation that the maintainer has authority to license are available under the [MIT License](LICENSE). Permission is granted under that license for the MIOWS distribution; inherited notices are retained for historical attribution and are not intended to restrict that grant. This does not transfer ownership of any third-party work or grant rights the maintainer does not hold.
+
+Some inherited M routines contain earlier EFUZY LLC copyright banners. These have been preserved rather than silently rewriting historical attribution. The root LICENSE states the current distribution terms for the maintainer's MIOWS work. This license selection applies to MIOWS only, not automatically to MIOOS or other repositories. See the [source manifest](docs/source-manifest.json) for extraction provenance.
+
+## Mustache specification fixtures
+
+The JSON files in tests/data/ are the bundled Mustache specification fixtures inherited from the source repository. The upstream [mustache/spec](https://github.com/mustache/spec) project is MIT licensed. Its copyright and permission notice is reproduced in [tests/data/LICENSE](tests/data/LICENSE):
+
+Copyright (c) 2010-2022 Mustache Contributors.
+
+The precise upstream fixture revision has not yet been established by a byte-for-byte comparison; the notice is included without claiming the fixture files are original MIOWS work. The fixtures retain their upstream licensing and attribution.
+
+## External dependencies
+
+YottaDB/GT.M and other separately installed tools retain their own licenses. References to Mustache, mustache.js, and other projects do not imply ownership or endorsement. Preserve applicable third-party notices when redistributing.
+
+--- FILE: tests/data/LICENSE ---
+
+Copyright (c) 2010-2022 Mustache Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --- FILE: docs/API-STABILITY.md ---
 
@@ -303,7 +382,7 @@ Registration, request helpers and response procedures do not introduce implicit 
 
 A release is not certified by source review alone. Compile all routines and run core, template, API, starter and live network tests. Record actual runtime/version and failures. Do not claim compatibility or security coverage beyond successful evidence.
 
-The root license is not yet selected by the copyright holder.
+The project is distributed under the [MIT License](../LICENSE), copyright (c) 2026 Ahmed Abdelrazek. Preserve the license and applicable [third-party notices](../NOTICE.md) when redistributing.
 
 --- FILE: docs/API.md ---
 

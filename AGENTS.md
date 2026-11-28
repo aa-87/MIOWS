@@ -6,7 +6,7 @@ Applies to the whole repository. Read [API.md](docs/API.md), [LLM-GUIDE.md](docs
 
 - MIOWS is a native M/YottaDB HTTP/1.1 and WebSocket server, not MIOOS. Keep production logic in M; no Node.js/Python backend, npm requirement or JSON configuration file. Python and shell are permitted for development and CI only.
 - Keep example applications outside routines/. Prefer a trusted REG^APP registration hook over edits to core routines. Do not import desktop, terminal, registry or playground code.
-- Preserve existing documented entry points, copyright notices and test assertions. Do not choose a license or claim redistribution rights on the maintainer's behalf.
+- Preserve existing documented entry points, copyright notices and test assertions. Respect the root MIT LICENSE and NOTICE.md, preserve third-party notices, and do not change license terms or claim rights beyond the maintainer's authority.
 - Prefer structured DO blocks, explicit QUIT, no new GOTO or ZSYSTEM in production. Use NEW for locals; preserve case-sensitive labels and by-reference arguments. Do not replace a user-defined extrinsic's double dollar sign with a single dollar sign. No spaces inside M argument lists outside string literals.
 - Use explicit ERR("routine") and ERR("error") for new error contracts; preserve existing contracts (MIOTPL also uses code/msg). Never expose internal errors, credentials or full local variable dumps to clients.
 - Keep MAXSTRING-safe bounded scalars and stream larger data. Use $ZLENGTH, $ZEXTRACT, $ZASCII and $ZCHAR for binary protocols; character operations are appropriate for validated text. Do not rely on $TEST across argumentless DO blocks or across calls unless the documented contract guarantees it.

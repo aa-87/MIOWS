@@ -2,6 +2,10 @@
 
 **Bring MUMPS to the Web.**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Created and maintained by **Ahmed Abdelrazek**.
+
 A MUMPS-native HTTP/1.1 and WebSocket application server for YottaDB. Build APIs, server-rendered websites and real-time applications directly in M, close to your data. No Node.js or Python application runtime is required.
 
 [Getting started](docs/GETTING_STARTED.md) · [Public API](docs/API.md) · [Starter application](examples/starter/README.md) · [Architecture](docs/ARCHITECTURE.md) · [MIOTPL](docs/MIOTPL.md) · [Compatibility](docs/COMPATIBILITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)
@@ -183,4 +187,4 @@ The separate template gate checks all eight fixture counts. The network gate sta
 
 ## License and contribution
 
-Original copyright notices are retained. A license must be selected by the copyright holder before advertising this distribution as open source. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [source manifest](docs/source-manifest.json).
+MIOWS is available under the permissive [MIT License](LICENSE). Copyright (c) 2026 Ahmed Abdelrazek. Use, modify, integrate and redistribute the software, including in commercial and proprietary applications, subject to the license's notice-preservation requirement. See [NOTICE.md](NOTICE.md) for inherited and third-party attribution, [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [source manifest](docs/source-manifest.json).

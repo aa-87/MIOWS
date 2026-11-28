@@ -4,7 +4,11 @@
 
 Use the checked-out source as authority. Native configuration and route registration live in MIO.m. HTTP handlers receive DEV, CONF, REQ, CTX by reference. Keep application data bounded, templates trusted, tests silent on success. MIOTPL callable context values require special validation; do not pass raw untrusted request values into templates. Use a disposable database and private network. No general security or protocol certification is claimed.
 
+License: MIT. Copyright (c) 2026 Ahmed Abdelrazek. Preserve the license and applicable third-party notices.
+
 ## Start here
+- [License](LICENSE): MIT permission and warranty terms.
+- [Notices](NOTICE.md): Copyright, provenance and third-party fixture attribution.
 - [README](README.md): Overview, quick start and examples.
 - [Agent instructions](AGENTS.md): Coding and verification rules.
 - [LLM guide](docs/LLM-GUIDE.md): Workflow for generating native applications.
