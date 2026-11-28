@@ -1,0 +1,90 @@
+{
+  "server": {
+    "name": "miows",
+    "version": "0.1.0",
+    "environment": "dev",
+    "listen": {
+      "port": 9080
+    },
+    "process": {
+      "gracefulShutdownSeconds": 3
+    },
+    "keepAlive": {
+      "enabled": 1,
+      "maxRequests": 100,
+      "idleSeconds": 10
+    },
+    "timeouts": {
+      "readHeaderMs": 2,
+      "readBodyMs": 3,
+      "writeResponseMs": 30000
+    },
+    "limits": {
+      "maxRequestLineBytes": 8192,
+      "maxHeaderCount": 80,
+      "maxHeaderBytes": 65536,
+      "maxBodyBytes": 10485760
+    },
+    "templateDir": "templates",
+    "static": {
+      "enabled": 0,
+      "mount": "/public",
+      "root": "public",
+      "dirListing": {
+        "enabled": 0
+      }
+    },
+    "security": {
+      "preset": "balanced"
+    },
+    "log": {
+      "access": {
+        "enabled": 1,
+        "format": "json"
+      }
+    },
+    "metrics": {
+      "enabled": 1,
+      "expose": 0
+    },
+    "errors": {
+      "enabled": 0,
+      "expose": 0
+    },
+    "rate": {
+      "enabled": 1,
+      "rps": 20,
+      "burst": 40,
+      "trustProxy": 0
+    }
+  },
+  "auth": {
+    "enabled": 1,
+    "mode": "api_key",
+    "protectMode": "prefix",
+    "apiKey": {
+      "header": "X-Api-Key",
+      "value": ""
+    },
+    "protect": {
+      "prefix": [
+        "/api/",
+        "/admin/",
+        "/debug/",
+        "/metrics"
+      ]
+    }
+  },
+  "metrics": {
+    "enabled": 0
+  },
+  "templates": {
+    "precompileEnabled": 0,
+    "devWatchEnabled": 0
+  },
+  "websocket": {
+    "idleTimeoutSeconds": 900,
+    "maxFrameBytes": 262144,
+    "maxMessageBytes": 1048576
+  }
+}

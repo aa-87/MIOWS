@@ -1,0 +1,21 @@
+# Testing
+
+```bash
+python3 scripts/ci/check-boundary.py
+bash scripts/ci/run-tests.sh all
+```
+
+The runner creates a temporary workspace, copies routines and fixtures, creates scratch directories and refuses to use a global directory outside the workspace. Set YDB_ENV_SET if the default install path does not apply. Never point tests at a live database. Logs are written to test-results/ and uploaded by GitHub Actions.
+
+The upstream MIOTESTS routine invokes 27 suites. Not every standalone test routine is invoked; for example MIOWST, MIOAUTHRST and MIOSTATICIDXT require individual verification before claiming complete module coverage. The template gate executes MIOTPLT explicitly and checks fixture execution counts.
+
+Success requires zero process exit, no recognized failure markers, a completion marker and (for templates) all eight exact fixture-count markers. These are regression tests, not external interoperability or penetration tests. Existing M tests may use shell commands for setup; production policy requires separate audit.
+
+## Release checklist
+
+- Confirm both CI jobs are green for the standalone commit.
+- Run additional standalone tests in an isolated database.
+- Test health/readiness, application routing, static serving, WebSocket upgrades and shutdown over actual sockets.
+- Confirm old desktop routes are absent and diagnostics are not exposed by default.
+- Record runtime version and CI URL; publish compatibility percentages only from recorded results.
+- Review security, configuration and dependencies before making production claims.

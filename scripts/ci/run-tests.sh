@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root=$PWD
+work=$(mktemp -d "${TMPDIR:-/tmp}/miows-ci.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/routines" "$work/tmp" "$work/templates" "$work/public" "$work/config" "$work/tests"
+cp "$root"/routines/*.m "$work/routines/"
+cp -R "$root/tests/data" "$work/tests/"
+cp "$root/config/mws.conf.json" "$work/config/"
+cd "$work"
+set +u
+unset ydb_gbldir gtmgbldir ydb_routines gtmroutines ydb_tmp gtm_tmp
+export ydb_dir="$work/ydb"
+if [[ -n "${YDB_ENV_SET:-}" ]]; then source "$YDB_ENV_SET"
+elif [[ -f /opt/yottadb/current/ydb_env_set ]]; then source /opt/yottadb/current/ydb_env_set
+elif [[ -f /usr/local/etc/ydb_env_set ]]; then source /usr/local/etc/ydb_env_set
+elif [[ -n "${ydb_dist:-}" && -f "$ydb_dist/ydb_env_set" ]]; then source "$ydb_dist/ydb_env_set"
+else echo 'YottaDB environment not found; set YDB_ENV_SET.' >&2; exit 2; fi
+set -u
+[[ "${ydb_gbldir:-}" == "$work/"* ]] || { echo 'Refusing to use a database outside isolated test workspace.' >&2; exit 2; }
+export ydb_routines="$work/routines ${ydb_routines:-}"
+export gtmroutines="$ydb_routines"
+export MWS_CONF="$work/config/mws.conf.json"
+mkdir -p "$root/test-results"
+run_suite() {
+  local entry=$1 marker=$2 output="$root/test-results/$3.log"
+  set +e
+  yottadb -run "$entry" >"$output" 2>&1
+  local rc=$?
+  set -e
+  cat "$output"
+  if ((rc != 0)) || grep -Ei 'FAIL:|(^|[[:space:]])ERR[[:space:]]|%YDB-[EF]-|%GTM-[EF]-|MUMPS error' "$output" >/dev/null || ! grep -Fxq "$marker" "$output"; then
+    echo "Test gate failed: $entry" >&2; return 1
+  fi
+  if [[ "$3" == template ]]; then
+    local spec count
+    while read -r spec count; do
+      grep -Fxq "MIOWS_FIXTURE ./tests/data/$spec.json $count" "$output" || { echo "Missing or incorrect fixture count: $spec" >&2; return 1; }
+    done <<'COUNTS'
+comments 12
+delimiters 14
+interpolation 42
+inverted 22
+partials 12
+sections 34
+_inheritance 27
+_dynamic-names 21
+COUNTS
+  fi
+  echo "PASS: $entry"
+}
+case "${1:-all}" in
+  core) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core ;;
+  template) run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template ;;
+  all) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template ;;
+  *) echo 'Usage: run-tests.sh [all|core|template]' >&2; exit 2 ;;
+esac

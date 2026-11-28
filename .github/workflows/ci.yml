@@ -1,0 +1,34 @@
+name: Server regression tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, template]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check standalone boundary
+        run: python3 scripts/ci/check-boundary.py
+      - name: Install YottaDB
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates file libicu-dev libncurses5-dev libreadline-dev libssl-dev libjansson-dev libconfig-dev libelf-dev tcsh
+          curl --fail --show-error --location https://download.yottadb.com/ydbinstall.sh -o "$RUNNER_TEMP/ydbinstall.sh"
+          sudo bash "$RUNNER_TEMP/ydbinstall.sh" --utf8 --ydbver r2.02
+      - name: Run regression suite
+        run: bash scripts/ci/run-tests.sh ${{ matrix.suite }}
+      - name: Upload test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: miows-${{ matrix.suite }}-test-results
+          path: test-results/*.log
+          if-no-files-found: warn

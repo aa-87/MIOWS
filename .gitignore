@@ -1,0 +1,11 @@
+*.o
+.yottadb/
+ydb/
+tmp/
+public/
+templates/
+test-results/
+*.dat
+*.gld
+*.log
+.env

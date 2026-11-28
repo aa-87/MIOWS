@@ -1,0 +1,33 @@
+# Architecture
+
+```text
+HTTP / WebSocket client
+        |
+MIOSOCK -> MIOD -> MIOHTTP / MIOHTTPMPU
+                         |
+                      MIOROUTE
+                         |
+                   MIOMW / MIOAUTH
+                         |
+          application / MIOSTATIC / MIOTPL / MIOWS
+                         |
+                   MIOLOG / MIOMET
+```
+
+| Module | Responsibility |
+| --- | --- |
+| MIO | Configuration, route registration and startup |
+| MIOD / MIOSOCK | Listening, connection jobs and socket I/O |
+| MIOHTTP / MIOHTTPMPU | HTTP handling, streaming and multipart parsing |
+| MIOROUTE / MIOMW | Route compilation and middleware |
+| MIOWS | WebSocket transport |
+| MIOTPL / MIOTPLB / MIOTPLW | Templating and supporting utilities |
+| MIOSTATIC | Static files |
+| MIOAUTH* / MIOJWT / MIOSJWT | Authentication and authorization |
+| MIOSHA1 / MIOSHA256 | Cryptographic helpers |
+| MIOCONF / MIOCONFV | Configuration |
+| MIOHEALTH / MIOMET / MIOLOG / MIOERRC | Health, metrics, logging and diagnostics |
+| MIORATE / MIODOS / MIODRAIN | Rate, connection protection and shutdown utilities |
+| MIOPACK / MIOPERF | Preset and performance tooling |
+
+No desktop routes, terminal transport, playground or registry web application is registered. The inherited daemon is job-per-connection; worker settings are not proof of a fixed worker pool. Audit integration of controls before relying on them.
