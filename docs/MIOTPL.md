@@ -333,7 +333,7 @@ Body template example:
 
 ## Performance and caching
 
-MIOTPL caches compiled templates in globals.
+MIOTPL caches compiled templates in globals. On a cold cache, named templates are compiled on demand, including file-backed partials. Startup precompilation is optional. A missing uncached file returns TPL_NOFILE rather than silently rendering an empty page.
 
 This makes repeated renders fast.
 

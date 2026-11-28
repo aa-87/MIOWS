@@ -51,6 +51,9 @@ MIOAPIT ; Public convenience API regression suite.
 	DO BOOTCONF^MIO(.CONF)
 	SET CONF("templates","root")="tmp/"
 	SET PATH="tmp/mioapi-template-"_$J_".html"
+	KILL ^MIO("TPL","CACHE",PATH)
+	; Simulate stale metadata from the previous cache-only renderer.
+	SET ^MIO("TPL","CACHE",PATH,"TOK","meta","pmax")=0
 	DO OPENOUT
 	USE DEV WRITE "Hello {{name}}"
 	CLOSE DEV USE $PRINCIPAL
@@ -90,18 +93,36 @@ MIOAPIT ; Public convenience API regression suite.
 	DO READOUT
 	DO EQ^MIOTASSERT($DATA(ERR),0,"template rendered")
 	DO OK^MIOTASSERT(RAW["Hello MUMPS","render body")
+	DO EQ^MIOTASSERT($GET(CTX("status")),200,"cold render status")
+	DO HAS^MIOTASSERT($NAME(^MIO("TPL","CACHE","tmp/mioapi-template-"_$J_".html","H")),"cold render compiled cache")
+	DO NOTHAS^MIOTASSERT($NAME(^TMP($J,"MIO","RENDER")),"render output cleanup")
+	; Reuse the warm cache at exactly the rendered byte length.
+	DO OPENOUT
+	SET CONF("output","maxString")=11
+	DO RENDER^MIO(.DEV,.CONF,.CTX,"mioapi-template-"_$J,.DATA,.ERR)
+	DO READOUT
+	DO EQ^MIOTASSERT($DATA(ERR),0,"warm render exact limit")
+	DO OK^MIOTASSERT(RAW["Hello MUMPS","warm render body")
 	DO OPENOUT
 	SET CONF("output","maxString")=2
 	DO RENDER^MIO(.DEV,.CONF,.CTX,"mioapi-template-"_$J,.DATA,.ERR)
 	DO READOUT
 	DO EQ^MIOTASSERT($GET(ERR("error")),"template_output_too_large","bounded render")
 	DO EQ^MIOTASSERT($GET(CTX("status")),500,"render error response")
+	DO OK^MIOTASSERT(RAW'["Hello MUMPS","no partial rendered response")
+	DO NOTHAS^MIOTASSERT($NAME(^TMP($J,"MIO","RENDER")),"bounded render cleanup")
+	DO OPENOUT
+	DO RENDER^MIO(.DEV,.CONF,.CTX,"mioapi-missing-"_$J,.DATA,.ERR)
+	DO READOUT
+	DO EQ^MIOTASSERT($GET(ERR("code")),"TPL_NOFILE","missing template error")
+	DO EQ^MIOTASSERT($GET(CTX("status")),500,"missing template status")
 	DO OPENOUT
 	DO RENDER^MIO(.DEV,.CONF,.CTX,"../invalid",.DATA,.ERR)
 	DO READOUT
 	DO EQ^MIOTASSERT($GET(CTX("status")),500,"invalid template response")
 	DO OK^MIOTASSERT($DATA(ERR)>0,"template error returned")
 	SET PATH="tmp/mioapi-template-"_$J_".html"
+	KILL ^MIO("TPL","CACHE",PATH)
 	OPEN PATH:(READONLY:CHSET="M"):1 IF $TEST CLOSE PATH:DELETE
 	QUIT
 	;

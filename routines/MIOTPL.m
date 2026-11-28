@@ -75,8 +75,15 @@ PRECOMPILE(CONF) ;
 	FOR  SET FP=$ORDER(LIST(FP)) QUIT:FP=""  DO
 	. DO GETTOKFP(FP,.CONF,.DUM,.ERR,"REF")
 	QUIT
-GETTOKFP(FP,CONF,TOK,ERR,OPT) ;
+GETTOKFP(FP,CONF,TOK,ERR,OPT) ; Compile on cache miss; retain fast warm-cache reads.
 	K ERR K TOK
+	; A pmax-only node can be left by older cold-cache renders. Require a hash too.
+	IF '$DATA(^MIO("TPL","CACHE",FP,"H"))!('$DATA(^MIO("TPL","CACHE",FP,"TOK","meta","pmax"))) DO  QUIT:$DATA(ERR)
+	. IF '$$FILEEXISTS(FP) SET ERR("code")="TPL_NOFILE",ERR("msg")="Template file not found: "_FP QUIT
+	. ; PROCESSFILE uses the current CONF/TOK/ERR/OPT scope, as in existing callers.
+	. DO PROCESSFILE(FP)
+	. QUIT:$DATA(ERR)
+	. IF '$DATA(^MIO("TPL","CACHE",FP,"H"))!('$DATA(^MIO("TPL","CACHE",FP,"TOK","meta","pmax"))) SET ERR("code")="TPL_CACHE",ERR("msg")="Template compilation did not populate cache: "_FP
 	IF $GET(OPT)="REF" QUIT
 	M TOK=^MIO("TPL","CACHE",FP,"TOK")
 	Q
