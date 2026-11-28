@@ -43,3 +43,7 @@ MIOETAGT, MIOSTATICT and MIOHTTPRESPT capture HTTP responses through M-mode file
 ## WebSocket byte-mode regression checks
 
 The SHA-1 accept digest and frame header/mask/payload arithmetic operate on bytes regardless of the YottaDB process character set. MIOSHA1T asserts the RFC handshake value, standard digest vectors and binary input, without suppressing runtime failures. The external network test also checks binary ping/pong, UTF-8 text echo, extended payload lengths and the exact normal close code. A missing upgrade response is reported as an explicit EOF error. Native assertions are silent on success.
+
+### Exact WebSocket reads
+
+After upgrade the socket is in raw byte mode. Small fields and payload chunks are checked by actual byte count, not by a caller's $TEST (argumentless DO restores it). Chunk reads accumulate partial TCP delivery within a deadline. The network gate also splits a masked ping across multiple writes. On failure the test listener enables isolated diagnostics containing only a fixed stage, frame error code or numeric runtime error and routine location; production startup does not enable this flag. No request payloads, headers or credentials are captured.

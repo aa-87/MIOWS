@@ -25,11 +25,13 @@ ACCEPT(DEV,CONF,REQ,CTX)
 	SET HEAD("Sec-WebSocket-Accept")=ACC
 	DO RESPX^MIOHTTP(.DEV,.CONF,101,.HEAD,"",$GET(CTX("request_id")),.CTX)
 	SET CTX("skip_metrics")=1
+	IF $GET(CONF("test","network")) SET ^MIO("TEST","NETWORK",$J,"stage")="handshake_written"
 	NEW T1 SET T1=$$TSUS^MIOMET()
 	NEW LATMS SET LATMS=((T1-$GET(CTX("t0us")))/1000)
 	DO OBS^MIOMET($GET(REQ("method")),$GET(CTX("route"),"/ws"),101,LATMS)
 	; Switch from HTTP line parsing to raw WebSocket octets.
 	USE DEV:(NODELIM:CHSET="M")
+	IF $GET(CONF("test","network")) SET ^MIO("TEST","NETWORK",$J,"stage")="frame_read"
 	DO LOOP(.DEV,.CONF,.REQ,.CTX)
 	QUIT
 	;
@@ -47,9 +49,14 @@ LOOP(DEV,CONF,REQ,CTX)
 	SET FRAG=0,MSGOPC=0,MSGBUF="",MSGLEN=0
 	FOR  DO  QUIT:$GET(CTX("stop"))
 	. DO READFRAME(.DEV,TO,.FIN,.OPC,.PAY,.ERR,.MAXFRAME)
-	. IF $DATA(ERR) SET CTX("stop")=1 QUIT
+	. IF $DATA(ERR) DO  QUIT
+	. . IF $GET(CONF("test","network")) SET ^MIO("TEST","NETWORK",$J,"frame_error")=$GET(ERR("error"))
+	. . SET CTX("stop")=1
 	. IF OPC=8 DO SENDCLOSE(.DEV,"",1000) SET CTX("stop")=1 QUIT
-	. IF OPC=9 DO SENDPONG(.DEV,PAY) QUIT
+	. IF OPC=9 DO  QUIT
+	. . IF $GET(CONF("test","network")) SET ^MIO("TEST","NETWORK",$J,"stage")="ping_read"
+	. . DO SENDPONG(.DEV,PAY)
+	. . IF $GET(CONF("test","network")) SET ^MIO("TEST","NETWORK",$J,"stage")="pong_written"
 	. IF OPC=10 QUIT
 	. IF OPC=0 DO  QUIT
 	. . IF 'FRAG SET CTX("stop")=1 DO SENDCLOSE(.DEV,"",1002) QUIT
@@ -99,9 +106,10 @@ READFRAME(DEV,TO,FIN,OPC,PAY,ERR,MAXFRAME)
 READFRAMEHDR(DEV,TO,HDR,ERR,MAXFRAME)
 	KILL ERR,HDR
 	NEW B1,B2,N1,N2,X,I,VAL
-	DO READNWS^MIOSOCK(DEV,1,TO,.B1) IF '$TEST SET ERR("error")="ws_timeout" QUIT
-	DO READNWS^MIOSOCK(DEV,1,TO,.B2) IF '$TEST SET ERR("error")="ws_timeout" QUIT
-	IF $ZLENGTH(B1)'=1!($ZLENGTH(B2)'=1) SET ERR("error")="ws_timeout" QUIT
+	DO READNWS^MIOSOCK(DEV,1,TO,.B1)
+	IF $ZLENGTH(B1)'=1 SET ERR("error")="ws_timeout" QUIT
+	DO READNWS^MIOSOCK(DEV,1,TO,.B2)
+	IF $ZLENGTH(B2)'=1 SET ERR("error")="ws_timeout" QUIT
 	SET N1=$ZASCII(B1),N2=$ZASCII(B2)
 	SET HDR("fin")=(N1\128),HDR("opc")=(N1#128)
 	SET HDR("masked")=(N2\128),HDR("len")=(N2#128)
@@ -110,11 +118,11 @@ READFRAMEHDR(DEV,TO,HDR,ERR,MAXFRAME)
 	. IF HDR("len")>125 SET ERR("error")="ws_control_too_large" QUIT
 	IF $DATA(ERR) QUIT
 	IF HDR("len")=126 DO
-	. SET X="" DO READNWS^MIOSOCK(DEV,2,TO,.X) IF '$TEST SET ERR("error")="ws_timeout" QUIT
+	. SET X="" DO READNWS^MIOSOCK(DEV,2,TO,.X)
 	. IF $ZLENGTH(X)'=2 SET ERR("error")="ws_timeout" QUIT
 	. SET HDR("len")=($ZASCII($ZEXTRACT(X,1))*256)+$ZASCII($ZEXTRACT(X,2))
 	IF HDR("len")=127 DO
-	. SET X="" DO READNWS^MIOSOCK(DEV,8,TO,.X) IF '$TEST SET ERR("error")="ws_timeout" QUIT
+	. SET X="" DO READNWS^MIOSOCK(DEV,8,TO,.X)
 	. IF $ZLENGTH(X)'=8 SET ERR("error")="ws_timeout" QUIT
 	. SET VAL=0 FOR I=1:1:8 SET VAL=VAL*256+$ZASCII($ZEXTRACT(X,I))
 	. IF VAL>2147483647 SET ERR("error")="ws_frame_too_large" QUIT
@@ -123,7 +131,7 @@ READFRAMEHDR(DEV,TO,HDR,ERR,MAXFRAME)
 	IF $GET(HDR("len"))>+$GET(MAXFRAME,2147483647) SET ERR("error")="ws_frame_too_large" QUIT
 	IF '$GET(HDR("masked")) SET ERR("error")="ws_client_unmasked" QUIT
 	NEW HMSK
-	SET HDR("mask")="" DO READNWS^MIOSOCK(DEV,4,TO,.HMSK) IF '$TEST SET ERR("error")="ws_timeout" QUIT
+	SET HDR("mask")="" DO READNWS^MIOSOCK(DEV,4,TO,.HMSK)
 	IF $ZLENGTH(HMSK)'=4 SET ERR("error")="ws_timeout" QUIT
 	SET HDR("mask")=HMSK
 	SET HDR("offset")=0

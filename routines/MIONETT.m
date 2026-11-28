@@ -8,6 +8,8 @@ MIONETT ; Test-only network listener with explicitly registered routes.
 	;
 REG(CONF)
 	SET CONF("websocket","idleTimeoutSeconds")=3
+	SET CONF("test","network")=1
+	KILL ^MIO("TEST","NETWORK")
 	DO ADDWS^MIOROUTE("/test-ws","WSECHO^MIOWS")
 	DO ADDWS^MIOROUTE("/api/test-ws","WSECHO^MIOWS")
 	DO ADD^MIOROUTE("GET","/api/private","HOME^MIO")
@@ -23,4 +25,8 @@ PAGE(DEV,CONF,REQ,CTX)
 	. DO RESPJSONX^MIOHTTP(.DEV,.CONF,500,.OBJ,$GET(CTX("request_id")),.CTX)
 	SET HEAD("Content-Type")="text/html; charset=utf-8"
 	DO RESPX^MIOHTTP(.DEV,.CONF,200,.HEAD,OUT,$GET(CTX("request_id")),.CTX)
+	QUIT
+
+DIAG ; Only test-owned, sanitized diagnostics are printed.
+	IF $DATA(^MIO("TEST","NETWORK")) ZWRITE ^MIO("TEST","NETWORK")
 	QUIT

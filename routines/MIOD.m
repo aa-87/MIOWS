@@ -30,6 +30,8 @@ MIOD ; Worker daemon. Accepts connections and runs request lifecycle.;
 ; See docs/routines for details.;
 	;
 STERR
+	; Test-only diagnostics: numeric error and routine location, never local data.
+	IF $GET(CONF("test","network")) SET ^MIO("TEST","NETWORK",$J,"runtime_error")=$PIECE($ZSTATUS,",",1,2)
 	; Never persist local variables, request headers or secrets on an error.
 	SET $ECODE=""
 	HALT

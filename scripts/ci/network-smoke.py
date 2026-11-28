@@ -63,7 +63,7 @@ def upgrade(port, path, version="13"):
         sock.close()
         raise
 
-def frame(sock, opcode, payload):
+def frame(sock, opcode, payload, split=False):
     length = len(payload)
     mask = os.urandom(4)
     if length < 126:
@@ -72,7 +72,14 @@ def frame(sock, opcode, payload):
         header = bytes([128 | opcode, 254]) + length.to_bytes(2, "big")
     else:
         header = bytes([128 | opcode, 255]) + length.to_bytes(8, "big")
-    sock.sendall(header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+    wire = header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+    if split:
+        # Deliberately separate header, mask and payload across TCP writes.
+        for offset in range(len(wire)):
+            sock.sendall(wire[offset:offset + 1])
+            time.sleep(0.02)
+    else:
+        sock.sendall(wire)
 
 def receive(reader):
     head = reader.read(2)
@@ -142,6 +149,8 @@ def main():
                       "registered WebSocket handshake")
                 frame(sock, 9, b"ping")
                 check(receive(reader) == (10, b"ping"), "masked ping / pong")
+                frame(sock, 9, b"split ping", split=True)
+                check(receive(reader) == (10, b"split ping"), "split TCP frame ping / pong")
                 frame(sock, 1, b"hello")
                 check(receive(reader) == (1, b"hello"), "text echo")
                 binary = bytes([0, 128, 255, 195, 169, 13, 10])
@@ -160,6 +169,11 @@ def main():
             with socket.socket() as probe:
                 probe.settimeout(1)
                 check(probe.connect_ex((HOST, port)) != 0, "listener socket closed")
+        except BaseException:
+            print("Sanitized network diagnostics:", flush=True)
+            subprocess.run(["yottadb", "-run", "DIAG^MIONETT"], env=env,
+                           check=False, timeout=10)
+            raise
         finally:
             if server.poll() is None:
                 os.killpg(server.pid, signal.SIGTERM)
