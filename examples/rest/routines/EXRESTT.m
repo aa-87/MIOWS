@@ -1,0 +1,11 @@
+EXRESTT ; Silent-on-success example regression tests.
+	NEW CONF,ERR,OK
+	SET OK=$$INITX^MIO(.CONF,"REG^EXREST",.ERR,9080)
+	DO EQ^MIOTASSERT(OK,1,"rest startup")
+	DO ROUTE^EXHELP("GET","/api/items","LIST^EXREST")
+	DO ROUTE^EXHELP("GET","/api/items/1","SHOW^EXREST")
+	DO ROUTE^EXHELP("POST","/api/items","CREATE^EXREST")
+	DO ROUTE^EXHELP("PUT","/api/items/1","UPDATE^EXREST")
+	DO ROUTE^EXHELP("DELETE","/api/items/1","DELETE^EXREST")
+	DO ^EXHELPT
+	QUIT

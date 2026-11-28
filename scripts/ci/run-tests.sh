@@ -7,7 +7,9 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/routines" "$work/tmp" "$work/templates" "$work/public" "$work/tests"
 cp "$root"/routines/*.m "$work/routines/"
 cp -R "$root/tests/data" "$work/tests/"
-cp "$root/examples/starter/routines/"*.m "$work/routines/"
+for dir in "$root"/examples/*/routines; do
+  cp "$dir/"*.m "$work/routines/"
+done
 cp "$root/examples/starter/templates/"*.html "$work/templates/"
 cp "$root/examples/starter/public/"*.css "$work/public/"
 cd "$work"
@@ -70,12 +72,26 @@ compile_all() {
   if grep -E '%(YDB|GTM)-[EF]-' "$output"; then return 1; fi
   echo "PASS: every server and starter routine compiled" | tee -a "$output"
 }
+run_examples() {
+  local spec dir entry log
+  for spec in hello:EXHELLOT rest:EXRESTT blog:EXBLOGT contacts:EXCONTACTT realtime:EXLIVET secure:EXSECURET; do
+    dir=${spec%:*}; entry=${spec#*:}
+    log="$root/test-results/example-$dir.log"
+    if ! (cd "$root/examples/$dir" && yottadb -run "$entry") >"$log" 2>&1; then
+      cat "$log"; return 1
+    fi
+    cat "$log"
+    if [[ -s "$log" ]]; then echo "Example test must be silent: $dir" >&2; return 1; fi
+    echo "PASS: $dir"
+  done
+}
 case "${1:-all}" in
+  examples) run_examples ;;
   compile) compile_all ;;
   api) run_suite API^MIOCHECK MIOWS_API_COMPLETE api ;;
   core) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core ;;
   template) run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template ;;
   network) run_network ;;
-  all) compile_all; run_suite API^MIOCHECK MIOWS_API_COMPLETE api; run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template; run_network ;;
-  *) echo 'Usage: run-tests.sh [all|compile|api|core|template|network]' >&2; exit 2 ;;
+  all) compile_all; run_examples; run_suite API^MIOCHECK MIOWS_API_COMPLETE api; run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template; run_network ;;
+  *) echo 'Usage: run-tests.sh [all|compile|api|core|template|network|examples]' >&2; exit 2 ;;
 esac

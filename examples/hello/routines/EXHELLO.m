@@ -1,0 +1,20 @@
+EXHELLO ; MIOWS educational example. Run in a disposable environment.
+	DO start^MIO(9080,"REG^EXHELLO")
+	QUIT
+serve(PORT)
+	DO serve^MIO($GET(PORT,9080),"REG^EXHELLO")
+	QUIT
+	;
+REG(CONF)
+	DO GET^MIO("/","HOME^EXHELLO")
+	DO GET^MIO("/hello/:name","HELLO^EXHELLO")
+	QUIT
+HOME(DEV,CONF,REQ,CTX)
+	DO TEXT^MIO(.DEV,.CONF,.CTX,"Hello from MUMPS!")
+	QUIT
+HELLO(DEV,CONF,REQ,CTX)
+	NEW NAME
+	SET NAME=$$PARAM^MIO(.REQ,"name","World")
+	IF '$$VALID^EXHELP(NAME,80) DO TEXT^MIO(.DEV,.CONF,.CTX,"Invalid name",400) QUIT
+	DO TEXT^MIO(.DEV,.CONF,.CTX,"Hello "_NAME_"!")
+	QUIT

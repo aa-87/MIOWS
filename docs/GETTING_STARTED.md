@@ -31,3 +31,5 @@ Static serving and diagnostics are off by default. To enable static serving, cre
 Do not run the test suite in a live database.
 
 For a complete application, see the [starter](../examples/starter/README.md). The [public API](API.md) documents route and response wrappers.
+
+After the starter, explore the [six example applications](../examples/README.md) in increasing complexity. Each includes its own registration hook, test and guide.

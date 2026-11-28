@@ -63,12 +63,27 @@ In MYAPP.m:
 ```mumps
 HELLO(DEV,CONF,REQ,CTX)
     N DATA,ERR
-    S DATA("name")=$PARAM^MIO(.REQ,"name","World")
+    S DATA("name")=$$PARAM^MIO(.REQ,"name","World")
     D RENDER^MIO(.DEV,.CONF,.CTX,"hello",.DATA,.ERR)
     Q
 ```
 
 Save templates/hello.html containing `<h1>Hello {{name}}</h1>`. The convenience API also provides POST, PUT, PATCH, DELETE, HEAD, WS, TEXT, HTML, JSON, REDIRECT, QUERY, HEADER and bounded BODY access. All delegate to existing modules. See [API reference](docs/API.md) and the [complete starter](examples/starter/README.md), which can run without modifying server routines.
+
+## Learn by example
+
+Six independently runnable applications demonstrate the public API without modifying core routines.
+
+| Example | Learn |
+| --- | --- |
+| [Hello World](examples/hello/README.md) | Startup, routes and text responses |
+| [REST API](examples/rest/README.md) | Global-backed CRUD, API keys, JSON responses |
+| [MIOTPL blog](examples/blog/README.md) | Templates, lists and partials |
+| [Contact manager](examples/contacts/README.md) | Forms, validation, searching and pagination |
+| [Real-time dashboard](examples/realtime/README.md) | Persistent WebSockets and a shared counter |
+| [Protected API](examples/secure/README.md) | API keys and role-based authorization |
+
+See the [example catalog](examples/README.md) for setup, test commands and limitations. Use a disposable database and private network. Examples are educational, not production-ready applications.
 
 ## MIOTPL — server-side rendering in MUMPS
 

@@ -31,3 +31,7 @@ Run `bash scripts/ci/run-tests.sh network` from the repository root. The harness
 ## Native test output
 
 `D ^MIOTESTS`, `D ^MIOTPLT` and individual suites are silent on success. The dedicated `TPL^MIOCHECK` CI wrapper enables fixture-count reporting in its local scope only. CI still requires all eight counts and its completion marker, and rejects assertion failures. The core wrapper reports its completion marker without enabling fixture-count output. Each Mustache JSON fixture owns a freshly prepared temporary directory; cleanup removes only its compiled entries and files.
+
+## Example applications
+
+`bash scripts/ci/run-tests.sh examples` compiles on demand and runs six independent native suites from their own example directories with a disposable database. Each must return zero and produce no output. The compile gate also includes every example routine. Example tests are deliberately outside MIOTESTS so installing only the core routines remains sufficient. These tests cover registration, selected business rules, and blog rendering; they do not prove browser or live WebSocket operation. See [catalog](../examples/README.md).
