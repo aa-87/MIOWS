@@ -28,6 +28,7 @@ MIOTESTS ; Aggregate MIOWS regression suite
 	D ^MIOPERFT
 	D ^MIOHTTPP1T
 	D ^MIOSTARTT
+	D ^MIOAPIT
 	;
 UI
 	;

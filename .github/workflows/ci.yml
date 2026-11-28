@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [core, template, network]
+        suite: [compile, api, core, template, network]
     steps:
       - uses: actions/checkout@v4
       - name: Check standalone boundary

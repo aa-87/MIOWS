@@ -4,7 +4,7 @@
 
 A MUMPS-native HTTP/1.1 and WebSocket application server for YottaDB. Build APIs, server-rendered websites and real-time applications directly in M, close to your data. No Node.js or Python application runtime is required.
 
-[Getting started](docs/GETTING_STARTED.md) · [Architecture](docs/ARCHITECTURE.md) · [MIOTPL](docs/MIOTPL.md) · [Compatibility](docs/COMPATIBILITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)
+[Getting started](docs/GETTING_STARTED.md) · [Public API](docs/API.md) · [Starter application](examples/starter/README.md) · [Architecture](docs/ARCHITECTURE.md) · [MIOTPL](docs/MIOTPL.md) · [Compatibility](docs/COMPATIBILITY.md) · [Testing](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md)
 
 ## Quick start
 
@@ -45,10 +45,30 @@ For example, edit BOOTCONF to set a default port and REG to register your own ha
 
 ```mumps
 S CONF("server","listen","port")=9080
-D ADD^MIOROUTE("GET","/customers/:id","SHOW^MYAPP")
+D GET^MIO("/customers/:id","SHOW^MYAPP")
 ```
 
 The two lines belong in their respective labels. A handler receives DEV, CONF, REQ and CTX by reference. The effective configuration is published to ^MIO("CONF") for connection jobs. Edit the M source, not runtime globals, for persistent changes. Restart after changing routes.
+
+## Your first application
+
+In REG^MIO:
+
+```mumps
+D GET("/hello/:name","HELLO^MYAPP")
+```
+
+In MYAPP.m:
+
+```mumps
+HELLO(DEV,CONF,REQ,CTX)
+    N DATA,ERR
+    S DATA("name")=$PARAM^MIO(.REQ,"name","World")
+    D RENDER^MIO(.DEV,.CONF,.CTX,"hello",.DATA,.ERR)
+    Q
+```
+
+Save templates/hello.html containing `<h1>Hello {{name}}</h1>`. The convenience API also provides POST, PUT, PATCH, DELETE, HEAD, WS, TEXT, HTML, JSON, REDIRECT, QUERY, HEADER and bounded BODY access. All delegate to existing modules. See [API reference](docs/API.md) and the [complete starter](examples/starter/README.md), which can run without modifying server routines.
 
 ## MIOTPL — server-side rendering in MUMPS
 
@@ -119,13 +139,14 @@ Then at the M prompt:
 D ^MIOTESTS
 ```
 
-The aggregate invokes 28 named suites, covering configuration and startup, HTTP parsing and responses, multipart uploads, routing, middleware, static serving, security, cryptography, authorization, health, rate limiting, logging, metrics, draining, performance and MIOTPL. Individual routines are useful when making a focused change:
+The aggregate invokes 29 named suites, covering configuration and startup, HTTP parsing and responses, multipart uploads, routing, middleware, static serving, security, cryptography, authorization, health, rate limiting, logging, metrics, draining, performance and MIOTPL. Individual routines are useful when making a focused change:
 
 ```mumps
 D ^MIOROUTET
 D ^MIOHTTPT
 D ^MIOTPLT
 D ^MIOSTARTT
+D ^MIOAPIT
 ```
 
 MIOTASSERT prints assertion failures as FAIL: messages; MIOTPLT also reports fixture execution counts. A quiet run alone is not proof of success. For isolated execution, completion checks and saved logs:

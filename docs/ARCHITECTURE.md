@@ -31,3 +31,7 @@ MIOSOCK -> MIOD -> MIOHTTP / MIOHTTPMPU
 | MIOPACK / MIOPERF | Preset and performance tooling |
 
 Startup uses an empty router; MIO explicitly registers its routes. No desktop routes, terminal transport, playground or registry web application is registered. The inherited daemon is job-per-connection; worker settings are not proof of a fixed worker pool. Audit integration of controls before relying on them.
+
+## Convenience interface
+
+MIO.m exposes thin route, request and response wrappers. Advanced modules remain the implementation and streaming interfaces. See [public API](API.md).

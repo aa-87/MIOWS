@@ -7,7 +7,7 @@ bash scripts/ci/run-tests.sh all
 
 The runner creates a temporary workspace, copies routines and fixtures without a JSON configuration file, creates scratch directories and refuses to use a global directory outside the workspace. Set YDB_ENV_SET if the default install path does not apply. Never point tests at a live database. Logs are written to test-results/ and uploaded by GitHub Actions.
 
-The upstream MIOTESTS routine invokes 28 suites (including native startup regression MIOSTARTT). Not every standalone test routine is invoked; for example MIOWST, MIOAUTHRST and MIOSTATICIDXT require individual verification before claiming complete module coverage. The template gate executes MIOTPLT explicitly and checks fixture execution counts.
+The upstream MIOTESTS routine invokes 29 suites (including native startup regression MIOSTARTT). Not every standalone test routine is invoked; for example MIOWST, MIOAUTHRST and MIOSTATICIDXT require individual verification before claiming complete module coverage. The template gate executes MIOTPLT explicitly and checks fixture execution counts.
 
 Success requires zero process exit, no recognized failure markers, a completion marker and (for templates) all eight exact fixture-count markers. These are regression tests, not external interoperability or penetration tests. Existing M tests may use shell commands for setup; production policy requires separate audit.
 
@@ -23,3 +23,7 @@ Success requires zero process exit, no recognized failure markers, a completion 
 ## Network smoke gate
 
 Run `bash scripts/ci/run-tests.sh network` from the repository root. The harness creates a disposable database and starts the test-only MIONETT listener on an ephemeral port. Python's standard library is used only as an external test client, not as a production dependency. It checks HTTP home, health/readiness, MIOTPL rendering, missing routes, disabled diagnostics, missing and placeholder API keys, WebSocket route and auth rejection, version rejection, handshake accept value, masked ping/pong, text echo, close, and listener shutdown. Logs are retained in test-results/. The gate is not a full RFC conformance or load test. Run only in a trusted isolated environment; the inherited socket binds by port rather than interface.
+
+## Compilation and public API gates
+
+`bash scripts/ci/run-tests.sh compile` compiles every server and starter routine using the installed M compiler; `bash scripts/ci/run-tests.sh api` runs MIOAPIT plus the starter registration test. The aggregate MIOTESTS also includes MIOAPIT. The runner copies the example templates to its disposable workspace. For manual MIOAPIT execution from the repository root, copy examples/starter/templates/starter-test.html into a disposable templates directory first. Do not overwrite application assets.

@@ -1,7 +1,7 @@
 {
   "upstream": "https://github.com/aa-87/MIOOS",
   "commit": "52b82f71a2925f58a013d6f63333c03308f707f3",
-  "retained_routines": 83,
+  "retained_routines": 85,
   "removed_routines": [
     "MIODEMO.m",
     "MIOMOSPIPET.m",
@@ -64,7 +64,8 @@
     "MIOPACKT",
     "MIOPERFT",
     "MIOHTTPP1T",
-    "MIOSTARTT"
+    "MIOSTARTT",
+    "MIOAPIT"
   ],
   "mustache_fixture_cases": {
     "comments.json": 12,
@@ -88,6 +89,8 @@
   ],
   "new_routines": [
     "MIOCHECK.m",
-    "MIOSTARTT.m"
+    "MIOSTARTT.m",
+    "MIONETT.m",
+    "MIOAPIT.m"
   ]
 }

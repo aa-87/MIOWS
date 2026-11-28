@@ -21,7 +21,7 @@ Edit BOOTCONF^MIO to set limits, port, static and template options. Edit REG^MIO
 For example, in REG^MIO add:
 
 ```mumps
-D ADD^MIOROUTE("GET","/hello","HELLO^MIOHELLO")
+D GET^MIO("/hello","HELLO^MIOHELLO")
 ```
 
 The example routine is available under examples/minimal; add this folder to ydb_routines before starting. Alternatively, write your own handler with the same signature. The old trusted application registration hook remains supported for callers that already use it, but is not necessary.
@@ -29,3 +29,5 @@ The example routine is available under examples/minimal; add this folder to ydb_
 Static serving and diagnostics are off by default. To enable static serving, create your own public directory and set CONF("server","static","enabled")=1 in BOOTCONF. Set template paths there too. See [MIOTPL](MIOTPL.md) for SSR and [deployment](DEPLOYMENT.md) for constraints.
 
 Do not run the test suite in a live database.
+
+For a complete application, see the [starter](../examples/starter/README.md). The [public API](API.md) documents route and response wrappers.

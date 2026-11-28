@@ -7,6 +7,9 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/routines" "$work/tmp" "$work/templates" "$work/public" "$work/tests"
 cp "$root"/routines/*.m "$work/routines/"
 cp -R "$root/tests/data" "$work/tests/"
+cp "$root/examples/starter/routines/"*.m "$work/routines/"
+cp "$root/examples/starter/templates/"*.html "$work/templates/"
+cp "$root/examples/starter/public/"*.css "$work/public/"
 cd "$work"
 set +u
 unset ydb_gbldir gtmgbldir ydb_routines gtmroutines ydb_tmp gtm_tmp
@@ -55,10 +58,24 @@ COUNTS
 run_network() {
   python3 "$root/scripts/ci/network-smoke.py" "$root/test-results/network-server.log" 2>&1 | tee "$root/test-results/network.log"
 }
+compile_all() {
+  local output="$root/test-results/compile.log" src
+  : >"$output"
+  for src in "$work/routines/"*.m; do
+    if ! (cd "$work/routines" && "$ydb_dist/mumps" "$src") >>"$output" 2>&1; then
+      cat "$output"; echo "Compilation failed: $src" >&2; return 1
+    fi
+  done
+  cat "$output"
+  if grep -E '%(YDB|GTM)-[EF]-' "$output"; then return 1; fi
+  echo "PASS: every server and starter routine compiled" | tee -a "$output"
+}
 case "${1:-all}" in
+  compile) compile_all ;;
+  api) run_suite API^MIOCHECK MIOWS_API_COMPLETE api ;;
   core) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core ;;
   template) run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template ;;
   network) run_network ;;
-  all) run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template; run_network ;;
-  *) echo 'Usage: run-tests.sh [all|core|template|network]' >&2; exit 2 ;;
+  all) compile_all; run_suite API^MIOCHECK MIOWS_API_COMPLETE api; run_suite CI^MIOCHECK MIOWS_CORE_COMPLETE core; run_suite TPL^MIOCHECK MIOWS_TEMPLATE_COMPLETE template; run_network ;;
+  *) echo 'Usage: run-tests.sh [all|compile|api|core|template|network]' >&2; exit 2 ;;
 esac

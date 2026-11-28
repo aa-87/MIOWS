@@ -2,7 +2,7 @@
 """Black-box smoke tests; standard library only; launched in disposable YDB."""
 import base64
 import hashlib
-import http.client
+import http.client as httpclient
 import json
 import os
 import signal
@@ -22,7 +22,7 @@ def check(condition, message):
     print("PASS:", message, flush=True)
 
 def http(port, path, method="GET", headers=None):
-    conn = http.client.HTTPConnection(HOST, port, timeout=5)
+    conn = httpclient.HTTPConnection(HOST, port, timeout=5)
     try:
         conn.request(method, path, headers={"Connection": "close", **(headers or {})})
         res = conn.getresponse()
@@ -93,7 +93,7 @@ def main():
                     status, body = http(port, "/healthz")
                     if status == 200:
                         break
-                except (OSError, http.client.HTTPException):
+                except (OSError, httpclient.HTTPException):
                     time.sleep(0.25)
             else:
                 raise TimeoutError("health endpoint did not become ready")
