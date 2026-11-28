@@ -27,16 +27,8 @@ STERR
 	QUIT
 	;
 	;
-READALL(PATH,OUT)
-	NEW OIO SET OIO=$IO
-	SET OUT=""
-	NEW DEV SET DEV=PATH
-	OPEN DEV:(readonly:stream:nowrap)
-	USE DEV
-	NEW X
-	FOR  READ X#16384  QUIT:$ZEOF  SET OUT=OUT_X
-	CLOSE DEV
-	USE OIO
+READALL(PATH,OUT) ; Byte-exact HTTP capture in either runtime character mode.
+	DO READWIRE^MIOTASSERT(PATH,.OUT)
 	QUIT
 	;
 T001 ; GET existing file
@@ -58,10 +50,10 @@ T001 ; GET existing file
 	SET REQ("params","path")="hello.txt"
 	SET CTX("request_id")="st001"
 	;
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),1,"[MIOSTATICT][T001][status]")
@@ -85,10 +77,10 @@ T002 ; traversal rejected -> 404
 	SET REQ("params","path")="../secret.txt"
 	SET CTX("request_id")="st002"
 	;
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["404":1,1:0),1,"[MIOSTATICT][T002][status]")
@@ -115,15 +107,13 @@ T003 ; If-None-Match -> 304 no body
 	SET REQ("path")="/static/hello.txt"
 	SET REQ("params","path")="hello.txt"
 	SET CTX("request_id")="st003a"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
-	SET NORM=$TR(OUT,$C(13),$C(10))
-	SET P1=$P(NORM,"ETag: ",2)
-	SET ET=$P(P1,$C(10),1)
+	SET ET=$$WIREHDR^MIOTASSERT(.OUT,"ETag")
 	DO EQ^MIOTASSERT($SELECT(ET'="":1,1:0),1,"[MIOSTATICT][T003][etag present]")
 	;
 	; Second request: If-None-Match
@@ -134,13 +124,15 @@ T003 ; If-None-Match -> 304 no body
 	SET REQ("params","path")="hello.txt"
 	SET REQ("hdr","if-none-match")=ET
 	SET CTX("request_id")="st003b"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
-	DO EQ^MIOTASSERT($SELECT(OUT["304":1,1:0),1,"[MIOSTATICT][T003][status]")
+	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 304 Not Modified":1,1:0),1,"[MIOSTATICT][T003][status]")
+	DO OK^MIOTASSERT(OUT[$CHAR(13,10,13,10),"[MIOSTATICT][T003][wire separator]")
+	DO EQ^MIOTASSERT($$WIREBODY^MIOTASSERT(.OUT),"","[MIOSTATICT][T003][empty wire body]")
 	DO EQ^MIOTASSERT($SELECT(OUT["hi":1,1:0),0,"[MIOSTATICT][T003][no body]")
 	QUIT
 	;
@@ -163,10 +155,10 @@ T004 ; Range 0-0 -> 206 and first byte
 	SET REQ("params","path")="hello.txt"
 	SET REQ("hdr","range")="bytes=0-0"
 	SET CTX("request_id")="st004"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["206":1,1:0),1,"[MIOSTATICT][T004][status]")
@@ -193,10 +185,10 @@ T005 ; Range suffix -1 -> last byte
 	SET REQ("params","path")="hello.txt"
 	SET REQ("hdr","range")="bytes=-1"
 	SET CTX("request_id")="st005"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["206":1,1:0),1,"[MIOSTATICT][T005][status]")
@@ -223,10 +215,10 @@ T006 ; Invalid range -> 416
 	SET REQ("params","path")="hello.txt"
 	SET REQ("hdr","range")="bytes=10-11"
 	SET CTX("request_id")="st006"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["416":1,1:0),1,"[MIOSTATICT][T006][status]")
@@ -256,14 +248,12 @@ T007 ; If-Modified-Since -> 304 fast path, older validator -> 200
 	SET REQ("path")="/static/hello.txt"
 	SET REQ("params","path")="hello.txt"
 	SET CTX("request_id")="st007a"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
-	SET NORM=$TR(OUT,$C(13),$C(10))
-	SET P1=$P(NORM,"Last-Modified: ",2)
-	SET LM=$P(P1,$C(10),1)
+	SET LM=$$WIREHDR^MIOTASSERT(.OUT,"Last-Modified")
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),1,"[MIOSTATICT][T007][first status]")
 	DO EQ^MIOTASSERT($SELECT(LM'="":1,1:0),1,"[MIOSTATICT][T007][last-modified present]")
 	;
@@ -275,12 +265,14 @@ T007 ; If-Modified-Since -> 304 fast path, older validator -> 200
 	SET REQ("params","path")="hello.txt"
 	SET REQ("hdr","if-modified-since")=LM
 	SET CTX("request_id")="st007b"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 304 Not Modified":1,1:0),1,"[MIOSTATICT][T007][status]")
+	DO OK^MIOTASSERT(OUT[$CHAR(13,10,13,10),"[MIOSTATICT][T007][wire separator]")
+	DO EQ^MIOTASSERT($$WIREBODY^MIOTASSERT(.OUT),"","[MIOSTATICT][T007][empty wire body]")
 	DO EQ^MIOTASSERT($SELECT(OUT["hi":1,1:0),0,"[MIOSTATICT][T007][no body]")
 	;
 	; Older validator: resource is newer than IMS, so return 200 with body.
@@ -293,10 +285,10 @@ T007 ; If-Modified-Since -> 304 fast path, older validator -> 200
 	SET REQ("params","path")="hello.txt"
 	SET REQ("hdr","if-modified-since")=OLDLM
 	SET CTX("request_id")="st007c"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),1,"[MIOSTATICT][T007][older status]")
 	DO EQ^MIOTASSERT($SELECT(OUT["hi":1,1:0),1,"[MIOSTATICT][T007][older body]")
@@ -316,10 +308,10 @@ T008 ; /static (no slash) redirects to /static/
 	SET REQ("path")="/static"
 	SET REQ("params","path")=""
 	SET CTX("request_id")="st008"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["301":1,1:0),1,"[MIOSTATICT][T008][status]")
@@ -345,10 +337,10 @@ T009 ; GET /static/ serves configured index
 	SET REQ("path")="/static/"
 	SET REQ("params","path")=""
 	SET CTX("request_id")="st009"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),1,"[MIOSTATICT][T009][status]")
@@ -377,10 +369,10 @@ T010 ; Directory listing when index missing and listing enabled
 	SET REQ("path")="/static/"
 	SET REQ("params","path")=""
 	SET CTX("request_id")="st010"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),1,"[MIOSTATICT][T010][status]")
@@ -403,10 +395,10 @@ T011 ; /static/ missing index and listing disabled -> 404
 	SET REQ("path")="/static/"
 	SET REQ("params","path")=""
 	SET CTX("request_id")="st011"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV
+	DO CLOSEWIRE^MIOTASSERT(DEV)
 	USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["404":1,1:0),1,"[MIOSTATICT][T011][status]")
@@ -439,14 +431,12 @@ T012 ; ETag persists across in-memory cache clear (persistent store)
 	SET REQ("path")="/static/mio_etag_persist.txt"
 	SET REQ("params","path")="mio_etag_persist.txt"
 	SET CTX("request_id")="st012a"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
-	SET NORM=$TR(OUT,$C(13),$C(10))
-	SET P1=$P(NORM,"ETag: ",2)
-	SET ET1=$P(P1,$C(10),1)
+	SET ET1=$$WIREHDR^MIOTASSERT(.OUT,"ETag")
 	DO EQ^MIOTASSERT($SELECT(ET1'="":1,1:0),1,"[MIOSTATICT][T012][etag1 present]")
 	;
 	; Clear in-memory cache fields but keep persistent store + pinned mtime
@@ -463,14 +453,12 @@ T012 ; ETag persists across in-memory cache clear (persistent store)
 	SET REQ("path")="/static/mio_etag_persist.txt"
 	SET REQ("params","path")="mio_etag_persist.txt"
 	SET CTX("request_id")="st012b"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
-	SET NORM=$TR(OUT,$C(13),$C(10))
-	SET P1=$P(NORM,"ETag: ",2)
-	SET ET2=$P(P1,$C(10),1)
+	SET ET2=$$WIREHDR^MIOTASSERT(.OUT,"ETag")
 	DO EQ^MIOTASSERT($SELECT(ET2=ET1:1,1:0),1,"[MIOSTATICT][T012][etag persisted]")
 	QUIT
 	;
@@ -497,14 +485,12 @@ T013 ; ETag invalidates when server version/mtime updated (TOUCH)
 	SET REQ("path")="/static/mio_etag_inval.txt"
 	SET REQ("params","path")="mio_etag_inval.txt"
 	SET CTX("request_id")="st013a"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
-	SET NORM=$TR(OUT,$C(13),$C(10))
-	SET P1=$P(NORM,"ETag: ",2)
-	SET ET1=$P(P1,$C(10),1)
+	SET ET1=$$WIREHDR^MIOTASSERT(.OUT,"ETag")
 	DO EQ^MIOTASSERT($SELECT(ET1'="":1,1:0),1,"[MIOSTATICT][T013][etag1 present]")
 	;
 	; Change file content (same length) and touch to bump version/mtime
@@ -520,15 +506,13 @@ T013 ; ETag invalidates when server version/mtime updated (TOUCH)
 	SET REQ("params","path")="mio_etag_inval.txt"
 	SET REQ("hdr","if-none-match")=ET1
 	SET CTX("request_id")="st013b"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),1,"[MIOSTATICT][T013][status 200]")
-	SET NORM=$TR(OUT,$C(13),$C(10))
-	SET P1=$P(NORM,"ETag: ",2)
-	SET ET2=$P(P1,$C(10),1)
+	SET ET2=$$WIREHDR^MIOTASSERT(.OUT,"ETag")
 	DO EQ^MIOTASSERT($SELECT(ET2'="":1,1:0),1,"[MIOSTATICT][T013][etag2 present]")
 	DO EQ^MIOTASSERT($SELECT(ET2'=ET1:1,1:0),1,"[MIOSTATICT][T013][etag changed]")
 	;
@@ -540,10 +524,10 @@ T013 ; ETag invalidates when server version/mtime updated (TOUCH)
 	SET REQ("params","path")="mio_etag_inval.txt"
 	SET REQ("hdr","if-none-match")=ET2
 	SET CTX("request_id")="st013c"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["304":1,1:0),1,"[MIOSTATICT][T013][status 304]")
 	QUIT
@@ -562,10 +546,10 @@ T014 ; HEAD not_found should not emit a body
 	SET REQ("params","path")="missing.txt"
 	SET CTX("request_id")="st014"
 	SET ^TMP($J,"MIOHTTP","REQ","method")="head"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	KILL ^TMP($J,"MIOHTTP","REQ")
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["HTTP/1.1 404":1,1:0),1,"[MIOSTATICT][T014][status]")
@@ -589,10 +573,10 @@ T015 ; Cache-Control policy header
 	SET REQ("path")="/static/hello_cache.txt"
 	SET REQ("params","path")="hello_cache.txt"
 	SET CTX("request_id")="st015"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["Cache-Control: public, max-age=60":1,1:0),1,"[MIOSTATICT][T015][cache-control]")
 	QUIT

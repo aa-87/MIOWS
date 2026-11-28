@@ -13,23 +13,12 @@ STERR
 	USE $PRINCIPAL WRITE "ERR ",$ZSTATUS,!
 	QUIT
 	;
-READALL(PATH,OUT)
-	NEW OIO SET OIO=$IO
-	SET OUT=""
-	OPEN PATH:(readonly:stream:nowrap)
-	USE PATH
-	NEW X
-	FOR  READ X#16384 QUIT:$ZEOF  SET OUT=OUT_X
-	CLOSE PATH
-	USE OIO
+READALL(PATH,OUT) ; Byte-exact HTTP capture in either runtime character mode.
+	DO READWIRE^MIOTASSERT(PATH,.OUT)
 	QUIT
 	;
 CAPETAG(OUT)
-	NEW NORM,P1,ET
-	SET NORM=$TR($GET(OUT),$C(13),$C(10))
-	SET P1=$P(NORM,"ETag: ",2)
-	SET ET=$P(P1,$C(10),1)
-	QUIT ET
+	QUIT $$WIREHDR^MIOTASSERT(.OUT,"ETag")
 	;
 T001 ; ETag persisted and stable even if short cache is cleared
 	KILL ^MIO("STATIC","META")
@@ -56,10 +45,10 @@ T001 ; ETag persisted and stable even if short cache is cleared
 	SET REQ("path")="/static/"_FN
 	SET REQ("params","path")=FN
 	SET CTX("request_id")="etag001"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	SET ET1=$$CAPETAG(.OUT)
 	DO OK^MIOTASSERT($SELECT(ET1'="":1,1:0),"[T001] etag present")
@@ -77,10 +66,10 @@ T001 ; ETag persisted and stable even if short cache is cleared
 	SET REQ("path")="/static/"_FN
 	SET REQ("params","path")=FN
 	SET CTX("request_id")="etag001b"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	SET ET2=$$CAPETAG(.OUT)
 	DO EQ^MIOTASSERT(ET2,ET1,"[T001] stable etag after cache clear")
@@ -112,10 +101,10 @@ T002 ; Identity change (mtime updated) invalidates cached ETag even with long TT
 	SET REQ("path")="/static/"_FN
 	SET REQ("params","path")=FN
 	SET CTX("request_id")="etag002a"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	SET ET1=$$CAPETAG(.OUT)
 	DO OK^MIOTASSERT($SELECT(ET1'="":1,1:0),"[T002] etag present")
@@ -132,10 +121,10 @@ T002 ; Identity change (mtime updated) invalidates cached ETag even with long TT
 	SET REQ("path")="/static/"_FN
 	SET REQ("params","path")=FN
 	SET CTX("request_id")="etag002b"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	SET ET2=$$CAPETAG(.OUT)
 	DO NE^MIOTASSERT(ET2,ET1,"[T002] etag changed after identity change")
@@ -149,10 +138,10 @@ T002 ; Identity change (mtime updated) invalidates cached ETag even with long TT
 	SET REQ("params","path")=FN
 	SET REQ("hdr","if-none-match")=ET1
 	SET CTX("request_id")="etag002c"
-	OPEN OP:(newversion:stream:nowrap)
+	OPEN OP:(newversion:stream:nowrap:chset="M")
 	SET DEV=OP USE DEV
 	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
-	CLOSE DEV USE $PRINCIPAL
+	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO OK^MIOTASSERT($SELECT(OUT["HTTP/1.1 200 OK":1,1:0),"[T002] old etag does not 304")
 	QUIT

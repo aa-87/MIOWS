@@ -35,3 +35,7 @@ Run `bash scripts/ci/run-tests.sh network` from the repository root. The harness
 ## Example applications
 
 `bash scripts/ci/run-tests.sh examples` compiles on demand and runs six independent native suites from their own example directories with a disposable database. Each must return zero and produce no output. The compile gate also includes every example routine. Example tests are deliberately outside MIOTESTS so installing only the core routines remains sufficient. These tests cover registration, selected business rules, and blog rendering; they do not prove browser or live WebSocket operation. See [catalog](../examples/README.md).
+
+## Byte-exact HTTP fixtures
+
+MIOETAGT, MIOSTATICT and MIOHTTPRESPT capture HTTP responses through M-mode file devices even when YottaDB runs in UTF-8. READWIRE^MIOTASSERT uses single-byte reads rather than record-oriented READ, preserving CRLF and binary data. CLOSEWIRE resets the file cursor column before closing to avoid an extra sequential-file newline. Tests check the actual CRLF header boundary, exact header values and response bodies; do not normalize away broken framing. Static input fixture files retain their existing creation semantics. Successful native tests remain silent.
