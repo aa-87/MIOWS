@@ -49,6 +49,11 @@ MIOAPIT ; Public convenience API regression suite.
 	SET OK=$$BODY^MIO(.REQ,.OUT,.ERR,900001)
 	DO EQ^MIOTASSERT(OK,0,"invalid scalar limit")
 	DO BOOTCONF^MIO(.CONF)
+	SET CONF("templates","root")="tmp/"
+	SET PATH="tmp/mioapi-template-"_$J_".html"
+	DO OPENOUT
+	USE DEV WRITE "Hello {{name}}"
+	CLOSE DEV USE $PRINCIPAL
 	SET PATH="tmp/mioapi-"_$J_".out"
 	DO OPENOUT
 	DO TEXT^MIO(.DEV,.CONF,.CTX,"hello",201)
@@ -81,13 +86,13 @@ MIOAPIT ; Public convenience API regression suite.
 	DO EQ^MIOTASSERT($GET(CTX("status")),400,"header injection denied")
 	DO OPENOUT
 	SET DATA("name")="MUMPS"
-	DO RENDER^MIO(.DEV,.CONF,.CTX,"starter-test",.DATA,.ERR)
+	DO RENDER^MIO(.DEV,.CONF,.CTX,"mioapi-template-"_$J,.DATA,.ERR)
 	DO READOUT
 	DO EQ^MIOTASSERT($DATA(ERR),0,"template rendered")
 	DO OK^MIOTASSERT(RAW["Hello MUMPS","render body")
 	DO OPENOUT
 	SET CONF("output","maxString")=2
-	DO RENDER^MIO(.DEV,.CONF,.CTX,"starter-test",.DATA,.ERR)
+	DO RENDER^MIO(.DEV,.CONF,.CTX,"mioapi-template-"_$J,.DATA,.ERR)
 	DO READOUT
 	DO EQ^MIOTASSERT($GET(ERR("error")),"template_output_too_large","bounded render")
 	DO EQ^MIOTASSERT($GET(CTX("status")),500,"render error response")
@@ -96,6 +101,8 @@ MIOAPIT ; Public convenience API regression suite.
 	DO READOUT
 	DO EQ^MIOTASSERT($GET(CTX("status")),500,"invalid template response")
 	DO OK^MIOTASSERT($DATA(ERR)>0,"template error returned")
+	SET PATH="tmp/mioapi-template-"_$J_".html"
+	OPEN PATH:(READONLY:CHSET="M"):1 IF $TEST CLOSE PATH:DELETE
 	QUIT
 	;
 OPENOUT

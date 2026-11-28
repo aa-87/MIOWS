@@ -26,4 +26,4 @@ Run `bash scripts/ci/run-tests.sh network` from the repository root. The harness
 
 ## Compilation and public API gates
 
-`bash scripts/ci/run-tests.sh compile` compiles every server and starter routine using the installed M compiler; `bash scripts/ci/run-tests.sh api` runs MIOAPIT plus the starter registration test. The aggregate MIOTESTS also includes MIOAPIT. The runner copies the example templates to its disposable workspace. For manual MIOAPIT execution from the repository root, copy examples/starter/templates/starter-test.html into a disposable templates directory first. Do not overwrite application assets.
+`bash scripts/ci/run-tests.sh compile` compiles every server and starter routine using the installed M compiler; `bash scripts/ci/run-tests.sh api` runs MIOAPIT plus the starter registration test. The aggregate MIOTESTS also includes MIOAPIT. The runner copies the example templates to its disposable workspace. MIOAPIT creates its own fixture in tmp/ so the aggregate suite does not depend on the starter files. Create tmp/ before manual execution.
