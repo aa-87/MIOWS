@@ -1,7 +1,7 @@
 MIOAUTHRS ; OpenSSL-backed default RS256 verifier for MIOAUTHJWT
 	;#################################################################
 	;#                                                               #
-	;# Copyright (c) 2027 EFUZY LLC [not registered yet. DON8 plz]   #
+	;# Copyright (c) 2027 Ahmed Abdelrazek                           #
 	;# and/or its subsidiaries.  All rights reserved.                #
 	;#                                                               #
 	;#   This source code contains the intellectual property         #
