@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Created and maintained by **Ahmed Khaled Abdelrazek (09/08/1987)**.
+Created and maintained by **Ahmed Abdelrazek**.
 
 A MUMPS-native HTTP/1.1 and WebSocket application server for YottaDB. Build APIs, server-rendered websites and real-time applications directly in M, close to your data. No Node.js or Python application runtime is required.
 
