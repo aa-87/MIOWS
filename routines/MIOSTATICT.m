@@ -231,7 +231,7 @@ T006 ; Invalid range -> 416
 T007 ; If-Modified-Since -> 304 fast path, older validator -> 200
 	KILL ^MIO("STATIC","META")
 	KILL ^MIO("STATIC","ETAG")
-	NEW CONF,REQ,CTX,DEV,OUT,ROOT,FP,OP,NORM,LM,OLDLM,P1,HD,HS,OHD,OHS
+	NEW CONF,REQ,CTX,DEV,OUT,ROOT,FP,OP,NORM,LM,OLDLM,P1,HD,HS,OHD,OHS,RHD,RHS
 	SET ROOT="tmp"
 	SET FP=ROOT_"/hello.txt"
 	OPEN FP:(newversion:stream:nowrap)
@@ -239,7 +239,8 @@ T007 ; If-Modified-Since -> 304 fast path, older validator -> 200
 	SET CONF("server","static","enabled")=1
 	SET CONF("server","static","root")=ROOT
 	SET CONF("server","static","mount")="/static"
-	SET HD=+$P($H,",",1),HS=+$P($H,",",2)
+	; Use 10:00:07, not the wall-clock minute, so month/minute scope bugs always fail.
+	SET HD=+$P($H,",",1),HS=36007
 	DO SETMTIME^MIOSTATIC(FP,HD,HS)
 	;
 	; First request: capture this machine's Last-Modified header.
@@ -279,6 +280,9 @@ T007 ; If-Modified-Since -> 304 fast path, older validator -> 200
 	; Older validator: resource is newer than IMS, so return 200 with body.
 	SET OHD=HD,OHS=HS-1 IF OHS<0 SET OHD=HD-1,OHS=86399
 	SET OLDLM=$$HTTPDATE^MIOSTATIC(OHD,OHS)
+	DO OK^MIOTASSERT($$PARSEHTTPDATE^MIOSTATIC(OLDLM,.RHD,.RHS),"[MIOSTATICT][T007][date parse]")
+	DO EQ^MIOTASSERT(RHD,OHD,"[MIOSTATICT][T007][date round trip]")
+	DO EQ^MIOTASSERT(RHS,OHS,"[MIOSTATICT][T007][time round trip]")
 	SET OP=ROOT_"/mio_static_t007c.out"
 	KILL REQ,CTX,OUT
 	SET REQ("method")="GET"
