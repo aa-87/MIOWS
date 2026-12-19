@@ -20,6 +20,7 @@ MIOSTATICT ; Static file handler tests (includes ETag 304)
 	DO T013
 	DO T014
 	DO T015
+	DO T016
 	QUIT
 	;
 STERR
@@ -579,5 +580,55 @@ T015 ; Cache-Control policy header
 	DO CLOSEWIRE^MIOTASSERT(DEV) USE $PRINCIPAL
 	DO READALL(OP,.OUT)
 	DO EQ^MIOTASSERT($SELECT(OUT["Cache-Control: public, max-age=60":1,1:0),1,"[MIOSTATICT][T015][cache-control]")
+	QUIT
+	;
+
+T016 ; Binary GET/HEAD/range/conditional GET with exact octets in M and UTF-8.
+	NEW CONF,REQ,CTX,DEV,OUT,ROOT,FP,OP,DATA,I,ET
+	SET ROOT="tmp",FP=ROOT_"/mio_static_binary"_$J_".zip",DATA=""
+	FOR I=0:1:2049 SET DATA=DATA_$ZCHAR(I#256)
+	OPEN FP:(newversion:stream:nowrap:chset="M")
+	USE FP WRITE DATA DO CLOSEWIRE^MIOTASSERT(FP)
+	SET CONF("server","static","enabled")=1
+	SET CONF("server","static","root")=ROOT
+	SET CONF("server","static","mount")="/static"
+	SET CONF("server","static","mime","zip")="application/zip"
+	SET CONF("server","static","etagChunkBytes")=1024
+	SET CONF("server","static","readChunkBytes")=1024
+	SET REQ("method")="GET",REQ("params","path")=$PIECE(FP,"/",2)
+	SET REQ("path")="/static/"_REQ("params","path")
+	SET OP=ROOT_"/mio_static_binary_get"_$J_".out"
+	DO BINARYREQ(.CONF,.REQ,OP,.OUT,.CTX)
+	DO EQ^MIOTASSERT(CTX("status"),200,"[MIOSTATICT][T016][GET status]")
+	DO EQ^MIOTASSERT($$WIREHDR^MIOTASSERT(.OUT,"Content-Length"),2050,"[MIOSTATICT][T016][byte length]")
+	DO EQ^MIOTASSERT($$WIREHDR^MIOTASSERT(.OUT,"Content-Type"),"application/zip","[MIOSTATICT][T016][MIME]")
+	DO OK^MIOTASSERT($$WIREBODY^MIOTASSERT(.OUT)=DATA,"[MIOSTATICT][T016][exact binary body]")
+	SET ET=$$WIREHDR^MIOTASSERT(.OUT,"ETag")
+	DO EQ^MIOTASSERT(ET,"W/""2050-968096815""","[MIOSTATICT][T016][byte Adler32]")
+	SET REQ("method")="HEAD",OP=ROOT_"/mio_static_binary_head"_$J_".out"
+	DO BINARYREQ(.CONF,.REQ,OP,.OUT,.CTX)
+	DO EQ^MIOTASSERT(CTX("status"),200,"[MIOSTATICT][T016][HEAD status]")
+	DO EQ^MIOTASSERT($$WIREHDR^MIOTASSERT(.OUT,"Content-Length"),2050,"[MIOSTATICT][T016][HEAD length]")
+	DO EQ^MIOTASSERT($$WIREBODY^MIOTASSERT(.OUT),"","[MIOSTATICT][T016][HEAD empty]")
+	SET REQ("method")="GET",REQ("hdr","range")="bytes=1019-1030"
+	SET OP=ROOT_"/mio_static_binary_range"_$J_".out"
+	DO BINARYREQ(.CONF,.REQ,OP,.OUT,.CTX)
+	DO EQ^MIOTASSERT(CTX("status"),206,"[MIOSTATICT][T016][range status]")
+	DO EQ^MIOTASSERT($$WIREHDR^MIOTASSERT(.OUT,"Content-Range"),"bytes 1019-1030/2050","[MIOSTATICT][T016][Content-Range]")
+	DO OK^MIOTASSERT($$WIREBODY^MIOTASSERT(.OUT)=$ZEXTRACT(DATA,1020,1031),"[MIOSTATICT][T016][range bytes]")
+	KILL REQ("hdr","range") SET REQ("hdr","if-none-match")=ET
+	SET OP=ROOT_"/mio_static_binary_304"_$J_".out"
+	DO BINARYREQ(.CONF,.REQ,OP,.OUT,.CTX)
+	DO EQ^MIOTASSERT(CTX("status"),304,"[MIOSTATICT][T016][conditional status]")
+	DO EQ^MIOTASSERT($$WIREBODY^MIOTASSERT(.OUT),"","[MIOSTATICT][T016][304 empty]")
+	QUIT
+	;
+BINARYREQ(CONF,REQ,OP,OUT,CTX)
+	NEW DEV KILL CTX,OUT
+	OPEN OP:(newversion:stream:nowrap:chset="M")
+	SET DEV=OP USE DEV
+	DO STATIC^MIOSTATIC(.DEV,.CONF,.REQ,.CTX)
+	DO CLOSEWIRE^MIOTASSERT(DEV)
+	DO READALL(OP,.OUT)
 	QUIT
 	;

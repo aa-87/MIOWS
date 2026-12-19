@@ -54,9 +54,9 @@ CLOSEWIRE(DEV) ; Avoid the sequential-file implicit newline on CLOSE.
 	;
 WIREHDR(OUT,KEY) ; Return exact field value from header section, never from payload.
 	NEW P,H,I,LINE,PREFIX
-	SET P=$FIND($GET(OUT),$CHAR(13,10,13,10))
+	SET P=$ZFIND($GET(OUT),$CHAR(13,10,13,10))
 	IF 'P QUIT ""
-	SET H=$EXTRACT(OUT,1,P-5),PREFIX=KEY_": "
+	SET H=$ZEXTRACT(OUT,1,P-5),PREFIX=KEY_": "
 	FOR I=2:1:$LENGTH(H,$CHAR(13,10)) DO  QUIT:$GET(LINE)'=""
 	. SET LINE=$PIECE(H,$CHAR(13,10),I)
 	. IF $EXTRACT(LINE,1,$LENGTH(PREFIX))'=PREFIX SET LINE=""
